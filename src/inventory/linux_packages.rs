@@ -4,7 +4,7 @@ use std::{fs, path::Path};
 
 const DPKG_FORMAT: &str =
     "${db:Status-Abbrev}\t${Package}\t${Version}\t${source:Package}\t${source:Version}\n";
-const RPM_FORMAT: &str = "%{NAME}\t%{EPOCHNUM}:%{VERSION}-%{RELEASE}\n";
+const RPM_FORMAT: &str = "%{NAME}\t%{EPOCHNUM}:%{VERSION}-%{RELEASE}\t%{SOURCERPM}\n";
 
 pub fn collect(packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
     let mut add = |found: Result<Vec<Package>, String>| match found {
@@ -65,9 +65,15 @@ fn parse_pacman(text: &str) -> Vec<Package> {
 
 fn parse_rpm(text: &str) -> Vec<Package> {
     text.lines()
-        .filter_map(|line| line.split_once('\t'))
-        .filter(|(name, _)| *name != "gpg-pubkey")
-        .map(|(name, version)| Package::new(PackageKind::Rpm, name, version))
+        .filter_map(|line| {
+            let mut fields = line.split('\t');
+            let (name, version) = (fields.next()?, fields.next()?);
+            let mut package = Package::new(PackageKind::Rpm, name, version);
+            if let Some(source) = fields.next().and_then(|file| file.rsplitn(3, '-').nth(2)) {
+                package.source_name = source.to_owned();
+            }
+            (name != "gpg-pubkey").then_some(package)
+        })
         .collect()
 }
 
@@ -91,9 +97,11 @@ mod tests {
     }
 
     #[test]
-    fn rpm_skips_signing_keys() {
-        let packages = parse_rpm("gpg-pubkey\t0:1-1\nbash\t0:5.1.8-6.el9\n");
+    fn rpm_skips_signing_keys_and_reads_source_names() {
+        let text =
+            "gpg-pubkey\t0:1-1\t(none)\nopenssl-libs\t1:3.0.1-1.el9\topenssl-3.0.1-1.el9.src.rpm\n";
+        let packages = parse_rpm(text);
         assert_eq!(packages.len(), 1);
-        assert_eq!(packages[0].version, "0:5.1.8-6.el9");
+        assert_eq!(packages[0].source_name, "openssl");
     }
 }

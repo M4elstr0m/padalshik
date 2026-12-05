@@ -10,7 +10,8 @@
 ## Facts learned
 
 - Debian, Ubuntu and Alpine: query source package name and source version.
-- AlmaLinux matched both source and binary names in a manual query.
+- Rocky Linux: query the SOURCE name. Binary names return only part of the advisories.
+- AlmaLinux: query the BINARY name. Its records list binary packages.
 - `querybatch` returns only ids and paginates per query (`next_page_token`).
 - Advisory records (RLSA, ALSA, DSA) list CVEs in `upstream`.
 - Distribution records often lack CVSS. The `CVE-...` record usually has it.
