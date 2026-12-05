@@ -1,5 +1,19 @@
 # State (newest first)
 
+## 2026-12-05: strict default, fix markers, critical review
+
+Done: uncertain matches hidden unless `--show-uncertain`; `FIX` o/x column;
+CachyOS kernels checked; missing NVD data no longer counts packages as checked.
+
+Open defects found in review, most serious first:
+1. Third party `.deb` (and likely `.rpm`, `.apk`) count as checked with no findings.
+   Reproduced: `google-chrome-stable 90.0.1-1` on Debian 12, exit 0.
+2. Debian "unimportant" CVEs are listed like open ones (50 of 173 in the test image).
+3. No cache: every scan queries the network (about 9 s on a desktop).
+4. The running kernel is not compared with installed kernels.
+5. Services and users are collected but unused by the report.
+6. No static binary, no CI, no accuracy test set.
+
 ## 2026-12-05: styled output, first real ssh test
 
 Done: summary box, severity bars, "fix these first", criticality order, `--color`.
