@@ -23,6 +23,10 @@ pub enum ColorChoice {
 pub struct Screen {
     pub width: u16,
     pub color: bool,
+    /// Stdout is a terminal: safe to animate, redraw in place and read keys.
+    /// False for a pipe, a redirect, or `--json`: that path never changes
+    /// what it prints once started, matching every other CLI tool.
+    pub interactive: bool,
 }
 
 impl Screen {
@@ -32,16 +36,19 @@ impl Screen {
             .map(|(width, _)| width.0)
             .or_else(columns)
             .unwrap_or(DEFAULT_WIDTH);
+        let interactive = io::stdout().is_terminal();
         let color = match choice {
             ColorChoice::Always => true,
             ColorChoice::Never => false,
             ColorChoice::Auto => {
-                !cfg!(windows)
-                    && std::env::var_os("NO_COLOR").is_none()
-                    && io::stdout().is_terminal()
+                !cfg!(windows) && std::env::var_os("NO_COLOR").is_none() && interactive
             }
         };
-        Self { width, color }
+        Self {
+            width,
+            color,
+            interactive,
+        }
     }
 
     pub fn widget(self, out: &mut impl Write, widget: impl Widget, height: u16) -> io::Result<()> {

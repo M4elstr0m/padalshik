@@ -3,6 +3,7 @@ mod history;
 mod intel;
 mod inventory;
 mod model;
+mod progress;
 mod report;
 
 use anyhow::{Context, anyhow};
@@ -10,6 +11,7 @@ use clap::Parser;
 use cli::{Cli, Command, Scan};
 use inventory::Host;
 use model::Inventory;
+use progress::Progress;
 use report::Screen;
 use std::{fs, io, io::Write, path::Path, process::ExitCode};
 
@@ -62,7 +64,11 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
         None => collect(options.host.as_deref(), options.insecure)?,
     };
     let cache = options.cache.clone().or_else(intel::default_directory);
-    let mut report = intel::scan(&inventory, cache.as_deref()).map_err(|error| anyhow!(error))?;
+    let live = screen.interactive && !options.json;
+    let scanned = report::busy::run(screen, |progress: &Progress| {
+        intel::scan(&inventory, cache.as_deref(), progress)
+    });
+    let mut report = scanned.map_err(|error| anyhow!(error))?;
     if let Some(directory) = &cache {
         let source = options.inventory.as_ref().map(|p| p.display().to_string());
         let host = options.host.clone().or(source);
@@ -76,6 +82,8 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
     report.hidden = options.filter.apply(&mut report.findings);
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
+    } else if live {
+        report::live::show(screen, &report, total, options.limit)?;
     } else {
         report::findings(out, screen, &report, total, options.limit)?;
         if options.show_unrecorded {

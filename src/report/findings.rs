@@ -16,7 +16,7 @@ use ratatui::{
 };
 use std::io::{self, Write};
 
-const HEADER: [&str; 18] = [
+pub(crate) const HEADER: [&str; 18] = [
     "SEVERITY",
     "CVE",
     "CVSS",
@@ -36,10 +36,10 @@ const HEADER: [&str; 18] = [
     "MATCH",
     "SUMMARY",
 ];
-const WIDTHS: [u16; 17] = [10, 18, 4, 5, 3, 3, 11, 4, 6, 7, 5, 7, 8, 5, 3, 8, 8];
-const SIZED_TO_CONTENT: [usize; 3] = [9, 11, 15];
-const WIDEST: usize = 28;
-const NARROWEST_WITH_SUMMARY: u16 = 190;
+pub(crate) const WIDTHS: [u16; 17] = [10, 18, 4, 5, 3, 3, 11, 4, 6, 7, 5, 7, 8, 5, 3, 8, 8];
+pub(crate) const SIZED_TO_CONTENT: [usize; 3] = [9, 11, 15];
+pub(crate) const WIDEST: usize = 28;
+pub(crate) const NARROWEST_WITH_SUMMARY: u16 = 190;
 
 pub fn findings(
     out: &mut impl Write,
@@ -105,14 +105,14 @@ pub fn findings(
     Ok(())
 }
 
-fn age_label(finding: &Finding) -> String {
+pub(crate) fn age_label(finding: &Finding) -> String {
     match finding.known_since.as_deref().and_then(age::days_since) {
         Some(days) => format!("{days}d"),
         None => "-".to_owned(),
     }
 }
 
-fn widths(lines: &[Line]) -> Vec<Constraint> {
+pub(crate) fn widths(lines: &[Line]) -> Vec<Constraint> {
     let mut widths = WIDTHS;
     for column in SIZED_TO_CONTENT {
         let longest = lines.iter().map(|l| l.cells[column].0.chars().count());
@@ -123,7 +123,7 @@ fn widths(lines: &[Line]) -> Vec<Constraint> {
     fixed.into_iter().chain([Constraint::Fill(1)]).collect()
 }
 
-fn line(finding: &Finding) -> Line {
+pub(crate) fn line(finding: &Finding) -> Line {
     let severity = Severity::of(finding.cvss);
     let score = |value: Option<f64>, digits: usize| {
         value.map_or("-".to_owned(), |v| format!("{v:.digits$}"))
