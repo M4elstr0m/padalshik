@@ -1,5 +1,5 @@
 use super::severity::{Severity, is_weak};
-use crate::intel::finding::{Finding, Hidden};
+use crate::intel::finding::{Finding, Hidden, Patch};
 use clap::Args;
 
 #[derive(Debug, Default, Args)]
@@ -19,6 +19,12 @@ pub struct Filter {
     /// Also list uncertain matches (name only, or no usable version range)
     #[arg(long)]
     pub show_uncertain: bool,
+    /// Also list CVEs your distribution reports as already patched
+    #[arg(long)]
+    pub show_patched: bool,
+    /// Keep only findings that were not there at the previous scan of this host
+    #[arg(long)]
+    pub new: bool,
 }
 
 impl Filter {
@@ -31,9 +37,14 @@ impl Filter {
                 && at_least(f.epss, self.min_epss)
                 && (!self.kev || f.kev)
                 && (!self.fixable || f.fixed.is_some())
+                && (!self.new || f.new)
         });
         let mut hidden = Hidden::default();
         findings.retain(|f| {
+            if !self.show_patched && f.patch == Patch::Patched {
+                hidden.patched += 1;
+                return false;
+            }
             let hide = !self.show_uncertain && is_weak(f);
             hidden.uncertain += usize::from(hide);
             hidden.exploited += usize::from(hide && f.kev);
@@ -45,6 +56,7 @@ impl Filter {
                 .cmp(&is_weak(b))
                 .then_with(|| b.kev.cmp(&a.kev))
                 .then_with(|| Severity::of(a.cvss).cmp(&Severity::of(b.cvss)))
+                .then_with(|| a.exposure.cmp(&b.exposure))
                 .then_with(|| score(b.cvss).total_cmp(&score(a.cvss)))
                 .then_with(|| score(b.epss).total_cmp(&score(a.epss)))
                 .then_with(|| a.cve.cmp(&b.cve))

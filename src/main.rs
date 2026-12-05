@@ -1,4 +1,5 @@
 mod cli;
+mod history;
 mod intel;
 mod inventory;
 mod model;
@@ -58,6 +59,15 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
     };
     let cache = options.cache.clone().or_else(intel::default_directory);
     let mut report = intel::scan(&inventory, cache.as_deref()).map_err(|error| anyhow!(error))?;
+    if let Some(directory) = &cache {
+        let source = options.inventory.as_ref().map(|p| p.display().to_string());
+        let host = options.host.clone().or(source);
+        let host = host.unwrap_or_else(|| "local".to_owned());
+        if let Err(error) = history::mark_new(&mut report, directory, &host) {
+            let note = format!("history not saved: {error}");
+            report.warnings.push(note);
+        }
+    }
     let total = report.findings.len();
     report.hidden = options.filter.apply(&mut report.findings);
     if options.json {
