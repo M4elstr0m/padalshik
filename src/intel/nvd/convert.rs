@@ -1,4 +1,9 @@
-use super::{affected, cpe, entry::Entry, feed::Cve};
+use super::{
+    affected, cpe,
+    entry::Entry,
+    feed::{Configuration, Cve},
+    platform::Platform,
+};
 use serde_json::Value;
 
 const METRICS: [&str; 4] = [
@@ -22,9 +27,29 @@ pub fn entries(cve: &Cve) -> Vec<(String, Entry)> {
     }
     cve.configurations
         .iter()
-        .flat_map(|configuration| &configuration.nodes)
-        .flat_map(|node| &node.cpe_match)
-        .filter_map(|found| cpe::entry(&cve.id, found))
+        .flat_map(|configuration| configured(&cve.id, configuration))
+        .collect()
+}
+
+fn configured(cve: &str, configuration: &Configuration) -> Vec<(String, Entry)> {
+    let matches = || configuration.nodes.iter().flat_map(|node| &node.cpe_match);
+    let required = matches()
+        .filter(|found| !found.vulnerable && configuration.operator == "AND")
+        .filter_map(|found| cpe::parse(&found.criteria))
+        .filter(|cpe| cpe.part == "o")
+        .map(|cpe| match cpe.product.as_str() {
+            "windows" => Platform::Windows,
+            product => Platform::of_target(product),
+        });
+    let required = Platform::common(required);
+    matches()
+        .filter_map(|found| cpe::entry(cve, found))
+        .map(|(product, mut entry)| {
+            if entry.platform == Platform::Any && required != Platform::Other {
+                entry.platform = required;
+            }
+            (product, entry)
+        })
         .collect()
 }
 

@@ -1,4 +1,4 @@
-use super::{entry::Entry, feed::CpeMatch};
+use super::{entry::Entry, feed::CpeMatch, platform::Platform};
 
 pub struct Cpe {
     pub part: String,
@@ -54,7 +54,7 @@ pub fn entry(cve: &str, found: &CpeMatch) -> Option<(String, Entry)> {
     let entry = Entry {
         cve: cve.to_owned(),
         vendor: cpe.vendor,
-        target: cpe.target.replace('*', ""),
+        platform: Platform::of_target(&cpe.target),
         after: found.version_start_excluding.is_some(),
         from: found
             .version_start_including
