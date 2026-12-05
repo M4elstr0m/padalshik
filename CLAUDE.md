@@ -1,0 +1,50 @@
+# cve-finder
+
+START HERE: read [agent/PLAYBOOK.md](agent/PLAYBOOK.md), [agent/STATE.md](agent/STATE.md),
+[agent/QUESTIONS.md](agent/QUESTIONS.md), then [docs/adr/](docs/adr/).
+
+## What it is
+
+A non-interactive Rust CLI, run on a host over a remote shell. It lists the system,
+packages, services and users, then reports the CVEs affecting those versions.
+For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMPT.md).
+
+## Non negotiable rules
+
+- CLI only. Ratatui renders output. No screen loop, no interactivity.
+- Cross-platform: Windows (old to new), macOS, major Linux distros, Raspberry Pi.
+- Read-only on the audited host. No exploitation features.
+- Never report an unchecked component as safe. Show what was not covered.
+- Every `.md` file is at most 250 lines. README stays bare.
+- Never edit `INITIAL_PROMPT.md`.
+- Branch from `dev`. Conventional commits, present tense, at most 120 changed lines.
+- No AI attribution in commits or PRs. No explanatory doc comments in code.
+- No em dash, no spaced hyphen as a sentence connector.
+
+## Commands
+
+```bash
+git config core.hooksPath .githooks
+```
+
+```bash
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+```bash
+cargo run --release -- scan
+```
+
+## Layout
+
+- `src/` code. `src/inventory/` reads the host, `src/intel/` queries CVE sources,
+  `src/report/` filters and prints.
+- `agent/` working notes: [PLAYBOOK](agent/PLAYBOOK.md), [STATE](agent/STATE.md),
+  [QUESTIONS](agent/QUESTIONS.md), [TESTING](agent/TESTING.md), [SOURCES](agent/SOURCES.md).
+- `docs/adr/` decisions.
+- `.githooks/` enforces commit size, message format, `.md` length, prompt immutability.
+
+## Gotchas
+
+- The `core.hooksPath` setting is local. Set it after every clone.
+- OSV matches Debian, Ubuntu and Alpine on the SOURCE package name and version.
