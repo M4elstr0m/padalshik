@@ -36,6 +36,8 @@ pub struct Description {
 #[derive(Deserialize)]
 pub struct Configuration {
     #[serde(default)]
+    pub operator: String,
+    #[serde(default)]
     pub nodes: Vec<Node>,
 }
 
@@ -72,6 +74,8 @@ pub struct AffectedData {
     pub product: String,
     #[serde(default)]
     pub cpes: Vec<String>,
+    #[serde(default)]
+    pub platforms: Vec<String>,
     #[serde(default)]
     pub versions: Vec<Version>,
 }
