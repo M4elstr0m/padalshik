@@ -1,6 +1,6 @@
 use super::run::command;
 use crate::model::{Package, PackageKind};
-use std::{collections::HashMap, path::Path};
+use std::{collections::HashMap, fs, path::Path};
 
 pub fn collect(packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
     if Path::new("/var/lib/pacman/local").exists() {
@@ -9,10 +9,7 @@ pub fn collect(packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
             Err(error) if error.ends_with(" 1") => {}
             Err(error) => warnings.push(format!("foreign packages: {error}")),
         }
-        match command("pacman", &["-Qi"]) {
-            Ok(text) => add_homepages(packages, &text),
-            Err(error) => warnings.push(format!("package homepages: {error}")),
-        }
+        add_details(packages, &pacman_descriptions(warnings));
     }
     if Path::new("/var/lib/flatpak").exists() {
         let args = ["list", "--app", "--columns=application,version"];
@@ -40,19 +37,35 @@ fn mark_foreign(packages: &mut [Package], names: &str) {
     }
 }
 
-fn add_homepages(packages: &mut [Package], info: &str) {
-    let mut urls = HashMap::new();
-    let mut name = "";
-    for (key, value) in info.lines().filter_map(|line| line.split_once(':')) {
-        match key.trim() {
-            "Name" => name = value.trim(),
-            "URL" => drop(urls.insert(name, value.trim())),
-            _ => {}
+fn pacman_descriptions(warnings: &mut Vec<String>) -> Vec<String> {
+    match fs::read_dir("/var/lib/pacman/local") {
+        Ok(entries) => entries
+            .flatten()
+            .filter_map(|entry| fs::read_to_string(entry.path().join("desc")).ok())
+            .collect(),
+        Err(error) => {
+            warnings.push(format!("package details: {error}"));
+            Vec::new()
         }
     }
+}
+
+fn add_details(packages: &mut [Package], descriptions: &[String]) {
+    let field = |text: &'_ str, key: &str| {
+        let mut lines = text.lines().skip_while(|line| *line != key).skip(1);
+        lines.next().map(str::to_owned)
+    };
+    let details: HashMap<String, (Option<String>, Option<String>)> = descriptions
+        .iter()
+        .filter_map(|text| {
+            let name = field(text, "%NAME%")?;
+            Some((name, (field(text, "%BASE%"), field(text, "%URL%"))))
+        })
+        .collect();
     for package in packages {
-        if let Some(url) = urls.get(package.name.as_str()) {
-            package.vendor = Some((*url).to_owned());
+        if let Some((base, url)) = details.get(&package.name) {
+            package.source_name = base.clone().unwrap_or_else(|| package.name.clone());
+            package.vendor = url.clone();
         }
     }
 }
@@ -71,11 +84,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn marks_aur_packages_and_reads_homepages() {
+    fn marks_aur_packages_and_reads_details() {
         let mut packages = vec![Package::new(PackageKind::Pacman, "spotify", "1.2-1")];
         mark_foreign(&mut packages, "spotify\n");
-        add_homepages(&mut packages, "Name : spotify\nURL : https://spotify.com\n");
+        let desc = "%NAME%\nspotify\n\n%BASE%\nspotify-base\n\n%URL%\nhttps://spotify.com\n";
+        add_details(&mut packages, &[desc.to_owned()]);
         assert_eq!(packages[0].kind, PackageKind::Aur);
+        assert_eq!(packages[0].source_name, "spotify-base");
         assert_eq!(packages[0].vendor.as_deref(), Some("https://spotify.com"));
     }
 }
