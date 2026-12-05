@@ -1,7 +1,10 @@
 use super::render::{Line, printable, table};
-use crate::intel::finding::{Confidence, Finding, Report};
+use crate::intel::finding::{Confidence, Finding, Reason, Report, Unmatched};
 use ratatui::{layout::Constraint, style::Color};
-use std::io::{self, Write};
+use std::{
+    collections::BTreeMap,
+    io::{self, Write},
+};
 
 const HEADER: [&str; 9] = [
     "CVE",
@@ -15,19 +18,19 @@ const HEADER: [&str; 9] = [
     "SUMMARY",
 ];
 const WIDTHS: [u16; 8] = [18, 4, 5, 3, 22, 18, 16, 8];
-const UNCHECKED_PREVIEW: usize = 10;
 
 pub fn findings(
     out: &mut impl Write,
     report: &Report,
     total: usize,
-    limit: usize,
+    limit: Option<usize>,
 ) -> io::Result<()> {
     writeln!(out, "Host: {}", printable(&report.host))?;
     writeln!(
         out,
-        "Software: {} checked, {} NOT checked",
+        "Software: {} fully checked, {} by the distribution tracker only, {} NOT checked",
         report.checked_packages,
+        report.tracker_only.len(),
         report.unmatched.len()
     )?;
     let shown = report.findings.len();
@@ -36,7 +39,7 @@ pub fn findings(
         out,
         "Findings: {shown} of {total} match the filters, {exploited} known exploited\n"
     )?;
-    let take = if limit == 0 { shown } else { limit };
+    let take = limit.unwrap_or(shown);
     let lines: Vec<Line> = report.findings.iter().take(take).map(line).collect();
     if !lines.is_empty() {
         let widths = WIDTHS.map(Constraint::Length);
@@ -44,9 +47,9 @@ pub fn findings(
         table(out, &HEADER, &widths, &lines)?;
     }
     if take < shown {
-        writeln!(out, "... {} more, use --limit 0 to show all", shown - take)?;
+        writeln!(out, "... {} more hidden by --limit", shown - take)?;
     }
-    unchecked(out, &report.unmatched, limit == 0)?;
+    unchecked(out, &report.unmatched)?;
     for warning in &report.warnings {
         writeln!(out, "warning: {}", printable(warning))?;
     }
@@ -79,23 +82,22 @@ fn line(finding: &Finding) -> Line {
     }
 }
 
-fn unchecked(out: &mut impl Write, names: &[String], all: bool) -> io::Result<()> {
-    if names.is_empty() {
-        return Ok(());
+fn unchecked(out: &mut impl Write, missed: &[Unmatched]) -> io::Result<()> {
+    let mut groups: BTreeMap<Reason, Vec<&str>> = BTreeMap::new();
+    for entry in missed {
+        groups.entry(entry.reason).or_default().push(&entry.item);
     }
-    writeln!(
-        out,
-        "{} items had no CVE data under their name and are NOT checked:",
-        names.len()
-    )?;
-    let shown = if all { names.len() } else { UNCHECKED_PREVIEW };
-    let list: Vec<&str> = names.iter().take(shown).map(String::as_str).collect();
-    let more = if shown < names.len() {
-        ", ... (--limit 0 for all)"
-    } else {
-        ""
-    };
-    writeln!(out, "  {}{more}", printable(&list.join(", ")))
+    for (reason, items) in groups {
+        let why = match reason {
+            Reason::NoRecord => "NVD has no record under their name",
+            Reason::AmbiguousVendor => "several vendors share their name",
+            Reason::NoComparableVersion => "their version cannot be compared",
+            Reason::NoDatabase => "no local NVD data",
+        };
+        writeln!(out, "\nNOT checked, {why} ({}):", items.len())?;
+        writeln!(out, "  {}", printable(&items.join(", ")))?;
+    }
+    Ok(())
 }
 
 fn severity(kev: bool, cvss: Option<f64>) -> Option<Color> {

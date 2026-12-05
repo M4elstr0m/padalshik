@@ -1,5 +1,9 @@
-use super::{distro::Rest, finding::Report, nvd};
-use crate::model::{Os, PackageKind};
+use super::{
+    distro::Rest,
+    finding::{Reason, Report, Unmatched},
+    nvd,
+};
+use crate::model::{Os, Package, PackageKind};
 use std::{collections::HashSet, path::Path};
 
 pub fn scan(os: &Os, rest: &Rest, cache: Option<&Path>, report: &mut Report) {
@@ -16,23 +20,19 @@ pub fn scan(os: &Os, rest: &Rest, cache: Option<&Path>, report: &mut Report) {
         });
     match outcome {
         Ok(outcome) => {
-            let tracker_only: HashSet<String> = rest
+            let tracked: HashSet<String> = rest
                 .packages
                 .iter()
                 .filter(|p| covered(p.kind))
-                .map(|p| format!("{} {}", p.name, p.version))
+                .map(|p| item(p))
                 .collect();
             let (partial, unmatched): (Vec<_>, Vec<_>) = outcome
                 .unmatched
                 .into_iter()
-                .partition(|name| tracker_only.contains(name));
-            if !partial.is_empty() {
-                let note = format!(
-                    "{} distribution packages have no NVD match: checked by the tracker only",
-                    partial.len()
-                );
-                report.warnings.push(note);
-            }
+                .partition(|missed| tracked.contains(&missed.item));
+            report
+                .tracker_only
+                .extend(partial.into_iter().map(|missed| missed.item));
             report.unmatched.extend(unmatched);
             report.findings.extend(outcome.findings);
         }
@@ -41,9 +41,14 @@ pub fn scan(os: &Os, rest: &Rest, cache: Option<&Path>, report: &mut Report) {
                 "Applications NOT checked against NVD ({error}). Run `cve-finder update`"
             ));
             let missed = rest.packages.iter().filter(|p| !covered(p.kind));
-            report
-                .unmatched
-                .extend(missed.map(|p| format!("{} {}", p.name, p.version)));
+            report.unmatched.extend(missed.map(|p| Unmatched {
+                item: item(p),
+                reason: Reason::NoDatabase,
+            }));
         }
     }
+}
+
+fn item(package: &Package) -> String {
+    format!("{} {}", package.name, package.version)
 }

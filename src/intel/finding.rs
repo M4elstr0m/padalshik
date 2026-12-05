@@ -24,11 +24,27 @@ pub struct Finding {
     pub all_versions: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Reason {
+    NoRecord,
+    AmbiguousVendor,
+    NoComparableVersion,
+    NoDatabase,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Unmatched {
+    pub item: String,
+    pub reason: Reason,
+}
+
 #[derive(Debug, Default, Serialize)]
 pub struct Report {
     pub host: String,
     pub checked_packages: usize,
     pub findings: Vec<Finding>,
-    pub unmatched: Vec<String>,
+    pub tracker_only: Vec<String>,
+    pub unmatched: Vec<Unmatched>,
     pub warnings: Vec<String>,
 }

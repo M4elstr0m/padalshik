@@ -33,7 +33,8 @@ pub fn scan(inventory: &Inventory, cache: Option<&Path>) -> Result<Report, Strin
     let rest = distro::scan(&http, os, &system, &mut report)?;
     upstream::scan(os, &rest, cache, &mut report);
     dedup(&mut report.findings);
-    report.checked_packages = inventory.packages.len() - report.unmatched.len();
+    report.checked_packages =
+        inventory.packages.len() - report.unmatched.len() - report.tracker_only.len();
     enrich::enrich(&http, &mut report.findings, &mut report.warnings);
     Ok(report)
 }

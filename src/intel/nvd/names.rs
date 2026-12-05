@@ -31,7 +31,15 @@ pub struct Candidate {
 }
 
 pub fn candidates(package: &Package) -> Vec<Candidate> {
-    let lower = package.name.to_lowercase();
+    let mut found = by_name(package, &package.name);
+    if package.source_name != package.name {
+        found.extend(by_name(package, &package.source_name));
+    }
+    found
+}
+
+fn by_name(package: &Package, name: &str) -> Vec<Candidate> {
+    let lower = name.to_lowercase();
     let base = match package.kind {
         PackageKind::WindowsApp | PackageKind::MacApp => display_name(&lower),
         PackageKind::Flatpak => lower.rsplit('.').next().unwrap_or(&lower).to_owned(),
