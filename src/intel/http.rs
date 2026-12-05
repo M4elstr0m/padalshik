@@ -3,6 +3,7 @@ use std::{sync::Mutex, thread, time::Duration};
 use ureq::Agent;
 
 const ATTEMPTS: u32 = 3;
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(900);
 const WORKERS: usize = 16;
 const BODY_LIMIT: u64 = 64 * 1024 * 1024;
 
@@ -19,6 +20,13 @@ impl Http {
 
     pub fn get(&self, url: &str) -> Result<Value, String> {
         retry(url, || read(self.0.get(url).call()?))
+    }
+
+    pub fn download(&self, url: &str) -> Result<impl std::io::Read, String> {
+        let request = self.0.get(url).config();
+        let request = request.timeout_global(Some(DOWNLOAD_TIMEOUT)).build();
+        let response = request.call().map_err(|error| format!("{url}: {error}"))?;
+        Ok(response.into_body().into_reader())
     }
 
     pub fn post(&self, url: &str, body: &Value) -> Result<Value, String> {
