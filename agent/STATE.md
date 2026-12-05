@@ -1,5 +1,26 @@
 # State (newest first)
 
+## 2026-12-05: live resizable report, scan progress animation
+
+Added, by direct user request (reversing part of the original non-interactive
+rule, ADR 0015): a scan progress view (shield animation, live CVE count) and,
+after the scan, a live report that redraws on resize and scrolls until `q`,
+staying in the terminal's normal history rather than vanishing like the
+alternate screen would.
+
+Found and fixed while verifying (a user screenshot showed garbled, overlapping
+text): old terminal content bleeding through blank cells (fixed: clear with
+`Purge`, not just `ClearType::All`); a stale layout fragment surviving some
+resizes (fixed: clear on every resize, not just a width shrink); the findings
+table overlapping itself below the width it was built for (fixed: the same
+narrow-terminal column drop the static report uses, now recomputed live).
+
+Verified with a pty harness (`pty.fork` + a small hand-written ANSI-to-grid
+renderer), not a screenshot: reads the real bytes the binary writes to a
+terminal, including after a simulated resize and after `q`. Not verified in
+an actual GUI terminal emulator (Xvfb/Konsole were unreliable in this sandbox
+this session); the user's own terminal is the next real test.
+
 ## 2026-12-05: fixed windows server 2008 r2 over winrm
 
 The crash reported at the end of the previous session ("missing element:
