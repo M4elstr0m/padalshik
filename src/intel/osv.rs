@@ -95,6 +95,7 @@ fn findings(
                     installed: installed.clone(),
                     advisory: advisory.clone(),
                     summary: record::summary(record),
+                    weaknesses: record::weaknesses(record),
                     ..Finding::default()
                 });
                 finding.cvss = finding.cvss.or(record::cvss_score(record));

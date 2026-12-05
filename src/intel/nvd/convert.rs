@@ -65,12 +65,24 @@ pub fn vector(metrics: &Value) -> Option<&str> {
         .find_map(|key| metrics[*key][0]["cvssData"]["vectorString"].as_str())
 }
 
+pub fn weaknesses(cve: &Cve) -> String {
+    let all = cve.weaknesses.as_array().into_iter().flatten();
+    let mut found: Vec<&str> = all
+        .flat_map(|w| w["description"].as_array().into_iter().flatten())
+        .filter_map(|d| d["value"].as_str())
+        .filter(|value| value.starts_with("CWE-"))
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    found.join(",")
+}
+
 pub fn summary(cve: &Cve) -> String {
     let english = cve.descriptions.iter().find(|d| d.lang == "en");
     let words: Vec<&str> = english
         .map(|d| d.value.split_whitespace().collect())
         .unwrap_or_default();
-    words.join(" ").chars().take(200).collect()
+    words.join(" ").chars().take(600).collect()
 }
 
 #[cfg(test)]

@@ -32,6 +32,16 @@ pub fn vector(record: &Value) -> Option<String> {
         .map(str::to_owned)
 }
 
+pub fn weaknesses(record: &Value) -> String {
+    let found = record["database_specific"]["cwe_ids"].as_array();
+    let ids: Vec<&str> = found
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    ids.join(",")
+}
+
 pub fn fixed_version(record: &Value, ecosystem: &str, package: &str) -> Option<String> {
     record["affected"]
         .as_array()?
@@ -58,7 +68,7 @@ pub fn summary(record: &Value) -> String {
         .or_else(|| record["details"].as_str())
         .unwrap_or_default();
     let words: Vec<&str> = text.split_whitespace().collect();
-    words.join(" ").chars().take(300).collect()
+    words.join(" ").chars().take(600).collect()
 }
 
 #[cfg(test)]
