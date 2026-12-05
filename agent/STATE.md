@@ -10,8 +10,7 @@ Verified:
 - `fmt`, `clippy -D warnings`, 15 unit tests.
 - Real `inventory` and `scan` on one host (Arch derivative, x86_64).
 - Live matching with hand-written inventories: debian 11/12, raspbian 12,
-  ubuntu 22.04, alpine 3.18, almalinux 9, rocky 9 (before the source name fix,
-  by passing source names directly), unsupported fedora exits 2.
+  ubuntu 22.04, alpine 3.18, almalinux 9, rocky 9, unsupported fedora exits 2.
 - `vercmp` port agreed with pacman on 20000 random pairs (one-off run).
 
 NOT verified:
