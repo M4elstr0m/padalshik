@@ -1,23 +1,26 @@
-use super::language_roots::roots;
+use super::{Host, language_roots::roots};
 use crate::model::{Package, PackageKind};
 use serde_json::Value;
-use std::{collections::BTreeSet, fs, io, path::Path};
-
-const MAX_DEPTH: usize = 12;
+use std::collections::BTreeSet;
 
 type Found = BTreeSet<(u8, String, String)>;
 
-pub fn collect(packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
+pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
     let mut found = Found::new();
-    let roots = roots(warnings);
+    let roots = roots(host, warnings);
     for site in &roots.python {
-        python(site, &mut found, warnings);
+        match host.list(site) {
+            Ok(names) => python(&names, &mut found),
+            Err(error) => warnings.push(error),
+        }
     }
     for modules in &roots.node {
-        node(modules, &mut found, 0);
+        for (path, manifest) in host.files(modules, "package.json") {
+            node(&path, &manifest, &mut found);
+        }
     }
     for manifest in &roots.cargo {
-        if let Ok(text) = fs::read_to_string(manifest) {
+        if let Ok(text) = host.read(manifest) {
             cargo(&text, &mut found);
         }
     }
@@ -29,14 +32,8 @@ pub fn collect(packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
     );
 }
 
-fn python(site: &Path, found: &mut Found, warnings: &mut Vec<String>) {
-    let entries = match fs::read_dir(site) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return,
-        Err(error) => return warnings.push(format!("{}: {error}", site.display())),
-    };
-    for entry in entries.flatten() {
-        let file = entry.file_name().to_string_lossy().into_owned();
+fn python(entries: &[String], found: &mut Found) {
+    for file in entries {
         let Some(stem) = file.strip_suffix(".dist-info") else {
             continue;
         };
@@ -46,27 +43,22 @@ fn python(site: &Path, found: &mut Found, warnings: &mut Vec<String>) {
     }
 }
 
-fn node(modules: &Path, found: &mut Found, depth: usize) {
-    let Ok(entries) = fs::read_dir(modules) else {
+fn node(path: &str, manifest: &str, found: &mut Found) {
+    if !is_installed_module(path) {
         return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if !entry.file_type().is_ok_and(|kind| kind.is_dir()) || depth > MAX_DEPTH {
-            continue;
-        }
-        if entry.file_name().to_string_lossy().starts_with('@') {
-            node(&path, found, depth + 1);
-            continue;
-        }
-        let manifest = fs::read_to_string(path.join("package.json")).unwrap_or_default();
-        let manifest: Value = serde_json::from_str(&manifest).unwrap_or_default();
-        if let (Some(name), Some(version)) =
-            (manifest["name"].as_str(), manifest["version"].as_str())
-        {
-            found.insert((1, name.to_owned(), version.to_owned()));
-        }
-        node(&path.join("node_modules"), found, depth + 1);
+    }
+    let manifest: Value = serde_json::from_str(manifest).unwrap_or_default();
+    if let (Some(name), Some(version)) = (manifest["name"].as_str(), manifest["version"].as_str()) {
+        found.insert((1, name.to_owned(), version.to_owned()));
+    }
+}
+
+fn is_installed_module(path: &str) -> bool {
+    let mut parents = path.rsplit('/').skip(2);
+    match parents.next() {
+        Some("node_modules") => true,
+        Some(scope) if scope.starts_with('@') => parents.next() == Some("node_modules"),
+        _ => false,
     }
 }
 
@@ -82,6 +74,15 @@ fn cargo(manifest: &str, found: &mut Found) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ignores_manifests_that_are_not_installed_modules() {
+        assert!(is_installed_module("/l/node_modules/a/package.json"));
+        assert!(is_installed_module("/l/node_modules/@s/a/package.json"));
+        assert!(!is_installed_module(
+            "/l/node_modules/a/test/fixture/package.json"
+        ));
+    }
 
     #[test]
     fn reads_cargo_install_manifest() {
