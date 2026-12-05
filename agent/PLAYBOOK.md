@@ -17,6 +17,10 @@
 - No remote yet. A "PR" is the branch, merged locally with `git merge --no-ff`.
 - Once a remote exists, open real PRs against `dev`.
 - Never skip hooks with `--no-verify`.
+- `vendor/` holds unmodified third party source the project depends on (see
+  ADR 0014). Import it in its own commit, patches in a separate one on top.
+  Its size and its own `.md` files are exempt from the usual commit and
+  length limits (`.githooks/pre-commit`), the same way `Cargo.lock` is.
 - Chain checks with `&&` and no pipe: `clippy | head` hides a failure.
 
 ## Docs

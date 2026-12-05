@@ -12,6 +12,9 @@
    target, `scan --inventory` elsewhere) for when it is not.
 6. When should `dev` go to `main`? Default: only when you say.
 7. Which license? Default: none.
+12. Match legacy Windows (XP, Vista, 7, Server 2008) by service pack and
+    edition against NVD, instead of only by build number? Needed for the OS
+    itself to be checked on those systems; applications already work.
 11. Which of the showcase features (STATE, chat of 2026-12-05) to build first?
 9. Is there a reachable machine (and which OS) to test `--host` for real?
 8. Run with `sudo` to include `/root` and other users' homes? Default: your choice per

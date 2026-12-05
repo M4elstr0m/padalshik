@@ -1,5 +1,26 @@
 # State (newest first)
 
+## 2026-12-05: fixed windows server 2008 r2 over winrm
+
+The crash reported at the end of the previous session ("missing element:
+ShellId") was a real, fixable bug in the `winrm-rs` dependency, not a
+protocol the server doesn't speak: it answers Create Shell with an older
+WS-Transfer body, the id given as a selector rather than an element. Vendored
+the crate and patched the parser (ADR 0014).
+
+Verified against the real `cvf-win2008` VM: inventory and scan both work now
+(3 packages, 2 checked, 1130 findings, 3 KEV). Windows 11 re-checked
+unaffected (still 5691 findings, 46 KEV).
+
+Found while verifying: the Windows OS itself (not its apps) is still not
+checked on this VM, because pre-Windows-10 systems are versioned in NVD by
+service pack and edition, not by build number like `windows_os.rs` expects.
+Separate, open task (agent/QUESTIONS.md).
+
+The Windows 11 container and its volume were removed at the user's request
+(the ISO is not kept). `cvf-win2008` is still running for this verification;
+remove with `docker rm -f cvf-win2008 && docker volume rm cvf-win2008-storage`.
+
 ## 2026-12-05: fixed a silent stale-cache bug, re-verified windows 11
 
 Found while re-testing: a cache built before the `published` column (ADR 0012)
