@@ -85,8 +85,9 @@ pub fn bars(out: &mut impl Write, screen: Screen, findings: &[Finding]) -> io::R
         )?;
     }
     let weak = findings.iter().filter(|f| is_weak(f)).count();
-    screen.line(
-        out,
-        vec![format!(" {weak} more are uncertain matches, listed last").dark_gray()],
-    )
+    if weak > 0 {
+        let note = format!(" {weak} more are uncertain matches, listed last");
+        screen.line(out, vec![note.dark_gray()])?;
+    }
+    Ok(())
 }
