@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Inventory {
@@ -7,6 +8,14 @@ pub struct Inventory {
     pub services: Vec<String>,
     pub users: Vec<User>,
     pub warnings: Vec<String>,
+    #[serde(default)]
+    pub exposed: Option<Exposed>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct Exposed {
+    pub running: BTreeSet<String>,
+    pub network: BTreeSet<String>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -36,6 +45,7 @@ pub enum PackageKind {
     Npm,
     Cargo,
     OperatingSystem,
+    Nix,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

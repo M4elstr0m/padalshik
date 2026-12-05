@@ -36,6 +36,11 @@ must be identical.
 
 Screenshot: `xvfb-run` with `konsole`, then ImageMagick `import -window root`.
 
+## NixOS stand-in
+
+`nixos/nix` image (874 MB), not a full NixOS. Its `ssh` stand-in runs
+`docker exec <name> sh -c "$line"`. `docker diff` must stay empty.
+
 ## Arch tracker
 
 Compare `(package, CVE)` pairs of findings with an `AVG` advisory against

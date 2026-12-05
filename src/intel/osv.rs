@@ -98,6 +98,7 @@ fn findings(
                     ..Finding::default()
                 });
                 finding.cvss = finding.cvss.or(record::cvss_score(record));
+                finding.vector = finding.vector.take().or_else(|| record::vector(record));
                 let fixed = record::fixed_version(record, ecosystem, package);
                 finding.fixed = finding.fixed.take().or(fixed);
             }

@@ -14,6 +14,26 @@ pub fn run(program: &str, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
+pub fn output(program: &str, args: &[&str]) -> String {
+    let output = Command::new(program).args(args).env("LC_ALL", "C").output();
+    output.map_or_else(
+        |_| String::new(),
+        |output| String::from_utf8_lossy(&output.stdout).into_owned(),
+    )
+}
+
+pub fn process_maps() -> String {
+    let mut all = String::new();
+    for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let path = entry.path().join("maps");
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        for line in text.lines() {
+            all.push_str(&format!("{}:{line}\n", path.display()));
+        }
+    }
+    all
+}
+
 pub fn read(path: &str) -> Result<String, String> {
     fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))
 }

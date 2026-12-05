@@ -1,33 +1,37 @@
 use super::{
-    overview, priorities,
+    intruder, overview, priorities,
+    reach::{Reach, exposure_label},
     render::{Line, Screen, printable, table},
     severity::{Severity, is_weak},
     unchecked,
 };
-use crate::intel::finding::{Confidence, Finding, Report};
+use crate::intel::finding::{Confidence, Finding, Patch, Report};
 use ratatui::{
     layout::Constraint,
     style::{Style, Stylize},
 };
 use std::io::{self, Write};
 
-const HEADER: [&str; 11] = [
+const HEADER: [&str; 14] = [
     "SEVERITY",
     "CVE",
     "CVSS",
     "EPSS",
     "KEV",
+    "NEW",
     "PACKAGE",
     "INSTALLED",
+    "EXPOSED",
+    "REACH",
     "FIX",
     "FIXED IN",
     "MATCH",
     "SUMMARY",
 ];
-const WIDTHS: [u16; 10] = [10, 18, 4, 5, 3, 7, 9, 3, 8, 8];
-const SIZED_TO_CONTENT: [usize; 3] = [5, 6, 8];
+const WIDTHS: [u16; 13] = [10, 18, 4, 5, 3, 3, 7, 9, 7, 8, 3, 8, 8];
+const SIZED_TO_CONTENT: [usize; 3] = [6, 7, 11];
 const WIDEST: usize = 28;
-const NARROWEST_WITH_SUMMARY: u16 = 140;
+const NARROWEST_WITH_SUMMARY: u16 = 170;
 
 pub fn findings(
     out: &mut impl Write,
@@ -41,6 +45,7 @@ pub fn findings(
         overview::bars(out, screen, &report.findings)?;
         writeln!(out)?;
         priorities::print(out, screen, &report.findings)?;
+        intruder::print(out, screen, &report.findings)?;
     }
     let shown = report.findings.len();
     let take = limit.unwrap_or(shown);
@@ -109,7 +114,9 @@ fn line(finding: &Finding) -> Line {
         value.map_or("-".to_owned(), |v| format!("{v:.digits$}"))
     };
     let matched = match finding.confidence {
+        _ if finding.patch == Patch::Patched => "patched",
         _ if finding.all_versions => "all-ver?",
+        _ if finding.patch == Patch::Open => "distro",
         Confidence::Advisory => "advisory",
         Confidence::Vendor => "vendor",
         Confidence::NameOnly => "name?",
@@ -135,8 +142,17 @@ fn line(finding: &Finding) -> Line {
             } else {
                 (String::new(), plain)
             },
+            (
+                if finding.new { "*" } else { "" }.to_owned(),
+                plain.light_red().bold(),
+            ),
             (finding.package.clone(), plain.bold()),
             (finding.installed.clone(), plain),
+            (exposure_label(finding).to_owned(), plain),
+            (
+                Reach::of(finding.vector.as_deref()).label().to_owned(),
+                plain,
+            ),
             match fixed {
                 Some(_) => (" o".to_owned(), Style::new().green().bold()),
                 None => (" x".to_owned(), Style::new().red().bold()),

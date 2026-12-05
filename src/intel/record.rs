@@ -24,6 +24,14 @@ pub fn cvss_score(record: &Value) -> Option<f64> {
     })
 }
 
+pub fn vector(record: &Value) -> Option<String> {
+    let severities = record["severity"].as_array()?;
+    severities
+        .iter()
+        .find_map(|entry| entry["score"].as_str().filter(|text| text.contains("AV:")))
+        .map(str::to_owned)
+}
+
 pub fn fixed_version(record: &Value, ecosystem: &str, package: &str) -> Option<String> {
     record["affected"]
         .as_array()?

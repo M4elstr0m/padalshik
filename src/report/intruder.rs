@@ -1,0 +1,69 @@
+use super::{reach::Reach, render::Screen, severity::is_weak};
+use crate::intel::finding::{Exposure, Finding};
+use ratatui::style::Stylize;
+use std::{
+    collections::BTreeSet,
+    io::{self, Write},
+};
+
+const EXAMPLES: usize = 4;
+
+type View = (&'static str, fn(&Finding) -> bool);
+
+pub fn print(out: &mut impl Write, screen: Screen, findings: &[Finding]) -> io::Result<()> {
+    let views: [View; 3] = [
+        ("Known exploited in real attacks", |f| f.kev),
+        ("Listening process, remote, no login", |f| {
+            f.exposure == Exposure::Network && Reach::of(f.vector.as_deref()) == Reach::Remote
+        }),
+        ("Local, 7.0+, in running code", |f| {
+            matches!(f.exposure, Exposure::Network | Exposure::Running)
+                && Reach::of(f.vector.as_deref()) == Reach::Local
+                && f.cvss.is_some_and(|score| score >= 7.0)
+        }),
+    ];
+    writeln!(out)?;
+    screen.line(
+        out,
+        vec![
+            "\u{25b6} How an intruder would rank this host"
+                .cyan()
+                .bold(),
+        ],
+    )?;
+    for (title, wanted) in views {
+        let found: Vec<&Finding> = findings
+            .iter()
+            .filter(|f| !is_weak(f) && wanted(f))
+            .collect();
+        let packages: BTreeSet<&str> = found.iter().map(|f| f.package.as_str()).collect();
+        let examples: Vec<String> = found
+            .iter()
+            .take(EXAMPLES)
+            .map(|f| format!("{} {}", f.package, f.cve))
+            .collect();
+        let count = format!("{:>4}", found.len());
+        screen.line(
+            out,
+            vec![
+                format!("  {title:<34}").into(),
+                if found.is_empty() {
+                    count.green()
+                } else {
+                    count.light_red().bold()
+                },
+                format!("  in {} packages  ", packages.len()).dark_gray(),
+                examples.join(", ").into(),
+            ],
+        )?;
+    }
+    let unknown = findings
+        .iter()
+        .filter(|f| f.exposure == Exposure::Unknown)
+        .count();
+    if unknown > 0 {
+        let note = format!("  {unknown} findings have unknown exposure");
+        screen.line(out, vec![note.dark_gray()])?;
+    }
+    Ok(())
+}

@@ -46,6 +46,21 @@ impl Ssh {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     }
 
+    pub fn output(&self, program: &str, args: &[&str]) -> String {
+        self.text(&self.command_line(program, args))
+    }
+
+    pub fn process_maps(&self) -> String {
+        self.text("grep -H -s / /proc/[0-9]*/maps")
+    }
+
+    fn text(&self, line: &str) -> String {
+        self.execute(line).map_or_else(
+            |_| String::new(),
+            |output| String::from_utf8_lossy(&output.stdout).into_owned(),
+        )
+    }
+
     pub fn files(&self, directory: &str, name: &str) -> Vec<(String, String)> {
         let args = [
             directory,

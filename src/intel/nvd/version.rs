@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
 const PRE_RELEASE: [&str; 6] = ["alpha", "beta", "rc", "pre", "preview", "dev"];
-const BUILD_SUFFIXES: [&str; 3] = ["zen", "arch", "cachyos"];
+const BUILD_SUFFIXES: [&str; 5] = ["zen", "arch", "cachyos", "dfsg", "ds"];
 
 pub fn upstream(version: &str, has_package_release: bool) -> String {
     let mut text = version;

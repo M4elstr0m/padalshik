@@ -7,6 +7,10 @@ pub fn collect(host: &Host, inventory: &mut Inventory) {
         .or_else(|_| host.read("/usr/lib/os-release"))
     {
         Ok(text) => inventory.os = parse_os_release(&text),
+        Err(_) if host.exists("/nix/store") => {
+            inventory.os.id = "nix".to_owned();
+            inventory.os.name = "Nix system without os-release".to_owned();
+        }
         Err(error) => inventory.warnings.push(format!("os-release: {error}")),
     }
     inventory.os.kernel = host

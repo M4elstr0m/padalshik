@@ -4,6 +4,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 const KEV: &str =
     "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
+const EUVD_KEV: &str = "https://euvdservices.enisa.europa.eu/api/kev/dump";
 const EPSS: &str = "https://api.first.org/data/v1/epss";
 const OSV_RECORD: &str = "https://api.osv.dev/v1/vulns";
 const EPSS_BATCH: usize = 100;
@@ -12,24 +13,22 @@ pub fn enrich(http: &Http, findings: &mut [Finding], warnings: &mut Vec<String>)
     if findings.is_empty() {
         return;
     }
-    match http.get(KEV) {
-        Ok(catalog) => mark_exploited(findings, &catalog),
-        Err(error) => warnings.push(format!("KEV flags are missing: {error}")),
+    let mut exploited = HashSet::new();
+    for (url, list, key) in [(KEV, "/vulnerabilities", "cveID"), (EUVD_KEV, "", "cveId")] {
+        match http.get(url) {
+            Ok(catalog) => {
+                let entries = catalog.pointer(list).and_then(Value::as_array);
+                let ids = entries.into_iter().flatten();
+                exploited.extend(ids.filter_map(|entry| entry[key].as_str().map(str::to_owned)));
+            }
+            Err(error) => warnings.push(format!("exploited flags are incomplete: {error}")),
+        }
+    }
+    for finding in findings.iter_mut() {
+        finding.kev = exploited.contains(&finding.cve);
     }
     add_epss(http, findings, warnings);
     add_missing_scores(http, findings);
-}
-
-fn mark_exploited(findings: &mut [Finding], catalog: &Value) {
-    let known: HashSet<&str> = catalog["vulnerabilities"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|entry| entry["cveID"].as_str())
-        .collect();
-    for finding in findings {
-        finding.kev = known.contains(finding.cve.as_str());
-    }
 }
 
 fn cves<'a>(findings: impl Iterator<Item = &'a Finding>) -> Vec<String> {
@@ -60,15 +59,18 @@ fn add_epss(http: &Http, findings: &mut [Finding], warnings: &mut Vec<String>) {
 }
 
 fn add_missing_scores(http: &Http, findings: &mut [Finding]) {
-    let unscored = cves(findings.iter().filter(|f| f.cvss.is_none()));
-    let scores: HashMap<String, f64> = parallel_map(unscored, |cve| {
-        let found = http.get(&format!("{OSV_RECORD}/{cve}")).ok();
-        found.and_then(|r| Some((cve, record::cvss_score(&r)?)))
+    let unscored = cves(findings.iter().filter(|f| f.vector.is_none()));
+    let found: HashMap<String, (Option<f64>, Option<String>)> = parallel_map(unscored, |cve| {
+        let record = http.find(&format!("{OSV_RECORD}/{cve}"))?;
+        Some((cve, (record::cvss_score(&record), record::vector(&record))))
     })
     .into_iter()
     .flatten()
     .collect();
     for finding in findings {
-        finding.cvss = finding.cvss.or_else(|| scores.get(&finding.cve).copied());
+        if let Some((score, vector)) = found.get(&finding.cve) {
+            finding.cvss = finding.cvss.or(*score);
+            finding.vector = finding.vector.take().or_else(|| vector.clone());
+        }
     }
 }

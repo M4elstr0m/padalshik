@@ -59,6 +59,12 @@ pub fn score(metrics: &Value) -> Option<f64> {
         .find_map(|key| metrics[*key][0]["cvssData"]["baseScore"].as_f64())
 }
 
+pub fn vector(metrics: &Value) -> Option<&str> {
+    METRICS
+        .iter()
+        .find_map(|key| metrics[*key][0]["cvssData"]["vectorString"].as_str())
+}
+
 pub fn summary(cve: &Cve) -> String {
     let english = cve.descriptions.iter().find(|d| d.lang == "en");
     let words: Vec<&str> = english

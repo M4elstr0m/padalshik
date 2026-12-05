@@ -75,7 +75,9 @@ fn write(feed: &Feed, products: &mut [impl Write], cves: &mut impl Write) -> io:
             )?;
         }
         let score = convert::score(&cve.metrics).map_or(String::new(), |s| s.to_string());
-        writeln!(cves, "{}\t{score}\t{}", cve.id, convert::summary(cve))?;
+        let vector = convert::vector(&cve.metrics).unwrap_or_default();
+        let summary = convert::summary(cve);
+        writeln!(cves, "{}\t{score}\t{vector}\t{summary}", cve.id)?;
     }
     Ok(())
 }

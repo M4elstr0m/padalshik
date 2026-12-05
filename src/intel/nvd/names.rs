@@ -1,7 +1,7 @@
 use crate::model::{Package, PackageKind};
 
 const SUFFIXES: [&str; 5] = ["-bin", "-git", "-appimage", "-stable", "-debug"];
-const ALIASES: [(&str, &str, &str); 21] = [
+const ALIASES: [(&str, &str, &str); 24] = [
     ("firefox", "firefox", "mozilla"),
     ("thunderbird", "thunderbird", "mozilla"),
     ("linux", "linux_kernel", "linux"),
@@ -14,6 +14,9 @@ const ALIASES: [(&str, &str, &str); 21] = [
     ("nvidia-utils", "gpu_display_driver", "nvidia"),
     ("nvidia_graphics_driver", "gpu_display_driver", "nvidia"),
     ("openssh", "openssh", "openbsd"),
+    ("glibc", "glibc", "gnu"),
+    ("xz-utils", "xz", "tukaani"),
+    ("libzstd", "zstandard", "facebook"),
     ("code", "visual_studio_code", "microsoft"),
     ("google-chrome", "chrome", "google"),
     ("brave", "brave", "brave"),
@@ -31,9 +34,9 @@ pub struct Candidate {
 }
 
 pub fn candidates(package: &Package) -> Vec<Candidate> {
-    let mut found = by_name(package, &package.name);
+    let mut found = by_name(package, &package.source_name);
     if package.source_name != package.name {
-        found.extend(by_name(package, &package.source_name));
+        found.extend(by_name(package, &package.name));
     }
     found
 }
@@ -65,10 +68,8 @@ fn by_name(package: &Package, name: &str) -> Vec<Candidate> {
     {
         names.push(rest.to_owned());
     }
-    names.push(
-        base.trim_end_matches(|c: char| c.is_ascii_digit())
-            .to_owned(),
-    );
+    let unnumbered = base.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    names.push(unnumbered.trim_end_matches('-').to_owned());
     names.dedup();
     names.retain(|name| name.len() > 1);
     names

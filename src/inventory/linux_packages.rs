@@ -1,9 +1,8 @@
 use super::Host;
 use crate::model::{Package, PackageKind};
 
-const DPKG_FORMAT: &str =
-    "${db:Status-Abbrev}\t${Package}\t${Version}\t${source:Package}\t${source:Version}\n";
-const RPM_FORMAT: &str = "%{NAME}\t%{EPOCHNUM}:%{VERSION}-%{RELEASE}\t%{SOURCERPM}\n";
+const DPKG_FORMAT: &str = "${db:Status-Abbrev}\t${Package}\t${Version}\t${source:Package}\t${source:Version}\t${Homepage}\n";
+const RPM_FORMAT: &str = "%{NAME}\t%{EPOCHNUM}:%{VERSION}-%{RELEASE}\t%{SOURCERPM}\t%{URL}\n";
 
 pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
     let mut add = |found: Result<Vec<Package>, String>| match found {
@@ -34,12 +33,13 @@ fn parse_dpkg(text: &str) -> Vec<Package> {
     text.lines()
         .filter_map(|line| {
             let fields: Vec<&str> = line.split('\t').collect();
-            let [status, name, version, source, source_version] = fields[..] else {
+            let [status, name, version, source, source_version, homepage] = fields[..] else {
                 return None;
             };
             status.starts_with("ii").then(|| Package {
                 source_name: source.to_owned(),
                 source_version: source_version.to_owned(),
+                vendor: Some(homepage.to_owned()).filter(|url| !url.is_empty()),
                 ..Package::new(PackageKind::Dpkg, name, version)
             })
         })
@@ -54,6 +54,7 @@ fn parse_apk(text: &str) -> Vec<Package> {
             if let Some(origin) = field("o:") {
                 package.source_name = origin.to_owned();
             }
+            package.vendor = field("U:").map(str::to_owned);
             Some(package)
         })
         .collect()
@@ -75,6 +76,7 @@ fn parse_rpm(text: &str) -> Vec<Package> {
             if let Some(source) = fields.next().and_then(|file| file.rsplitn(3, '-').nth(2)) {
                 package.source_name = source.to_owned();
             }
+            package.vendor = fields.next().map(str::to_owned);
             (name != "gpg-pubkey").then_some(package)
         })
         .collect()
@@ -86,7 +88,7 @@ mod tests {
 
     #[test]
     fn dpkg_keeps_installed_packages_with_their_source() {
-        let text = "ii \tlibssl3\t3.0.11-1\topenssl\t3.0.11-1\nrc \told\t1\told\t1\n";
+        let text = "ii \tlibssl3\t3.0.11-1\topenssl\t3.0.11-1\t\nrc \told\t1\told\t1\t\n";
         let packages = parse_dpkg(text);
         assert_eq!(packages.len(), 1);
         assert_eq!(packages[0].source_name, "openssl");
