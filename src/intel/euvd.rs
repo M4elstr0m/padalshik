@@ -1,13 +1,14 @@
 use super::{
     finding::{Confidence, Finding, Report},
-    http::{Http, parallel_map},
+    http::Http,
     nvd::compare_versions,
 };
 use serde_json::Value;
-use std::cmp::Ordering;
+use std::{cmp::Ordering, thread, time::Duration};
 
 const SEARCH: &str = "https://euvdservices.enisa.europa.eu/api/search?size=100&product=";
-const MOST_LOOKUPS: usize = 100;
+const MOST_LOOKUPS: usize = 40;
+const PAUSE: Duration = Duration::from_millis(500);
 
 pub fn second_opinion(http: &Http, report: &mut Report) {
     let items: Vec<(String, String)> = report
@@ -16,30 +17,24 @@ pub fn second_opinion(http: &Http, report: &mut Report) {
         .filter_map(|missed| missed.item.split_once(' '))
         .map(|(name, version)| (name.to_owned(), version.to_owned()))
         .collect();
-    if items.len() > MOST_LOOKUPS {
-        report.warnings.push(format!(
-            "EUVD was asked about {MOST_LOOKUPS} of {} unmatched items only",
-            items.len()
-        ));
-    }
-    let asked = items.into_iter().take(MOST_LOOKUPS).collect();
-    let answers = parallel_map(asked, |(name, version): (String, String)| {
+    let total = items.len();
+    let mut asked = 0;
+    for (name, version) in items.into_iter().take(MOST_LOOKUPS) {
         let plain = |c: char| c.is_ascii_alphanumeric() || "-_.".contains(c);
-        let response = name
-            .chars()
-            .all(plain)
-            .then(|| http.find(&format!("{SEARCH}{name}")))
-            .flatten();
-        response.map(|found| matches(&found, &name, &version))
-    });
-    let failed = answers.iter().filter(|answer| answer.is_none()).count();
-    if failed > 0 {
-        let note = format!("EUVD could not be asked about {failed} items");
+        if !name.chars().all(plain) {
+            continue;
+        }
+        let Some(response) = http.find(&format!("{SEARCH}{name}")) else {
+            break;
+        };
+        report.findings.extend(matches(&response, &name, &version));
+        asked += 1;
+        thread::sleep(PAUSE);
+    }
+    if asked < total {
+        let note = format!("EUVD second opinion covered {asked} of {total} unmatched items");
         report.warnings.push(note);
     }
-    report
-        .findings
-        .extend(answers.into_iter().flatten().flatten());
 }
 
 fn matches(response: &Value, name: &str, installed: &str) -> Vec<Finding> {
