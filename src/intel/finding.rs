@@ -9,6 +9,25 @@ pub enum Confidence {
     NameOnly,
 }
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Patch {
+    #[default]
+    Unknown,
+    Open,
+    Patched,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Exposure {
+    Network,
+    Running,
+    Idle,
+    #[default]
+    Unknown,
+}
+
 #[derive(Debug, Default, Clone, Serialize)]
 pub struct Finding {
     pub cve: String,
@@ -22,6 +41,10 @@ pub struct Finding {
     pub advisory: String,
     pub confidence: Confidence,
     pub all_versions: bool,
+    pub patch: Patch,
+    pub exposure: Exposure,
+    pub vector: Option<String>,
+    pub new: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -43,6 +66,7 @@ pub struct Unmatched {
 pub struct Hidden {
     pub uncertain: usize,
     pub exploited: usize,
+    pub patched: usize,
 }
 
 #[derive(Debug, Default, Serialize)]
