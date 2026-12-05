@@ -1,9 +1,9 @@
-use super::render::{Line, printable, table};
+use super::render::{Line, Screen, printable, table};
 use crate::model::Inventory;
-use ratatui::layout::Constraint;
+use ratatui::{layout::Constraint, style::Style};
 use std::io::{self, Write};
 
-pub fn print(out: &mut impl Write, inventory: &Inventory) -> io::Result<()> {
+pub fn print(out: &mut impl Write, screen: Screen, inventory: &Inventory) -> io::Result<()> {
     let os = &inventory.os;
     let system = format!(
         "{} {} (kernel {}, {})",
@@ -23,7 +23,13 @@ pub fn print(out: &mut impl Write, inventory: &Inventory) -> io::Result<()> {
         })
         .collect();
     let widths = [32, 8, 6, 40].map(Constraint::Length);
-    table(out, &["USER", "UID", "ROLE", "SHELL"], &widths, &users)?;
+    table(
+        out,
+        screen,
+        &["USER", "UID", "ROLE", "SHELL"],
+        &widths,
+        &users,
+    )?;
     writeln!(out, "\nRunning services ({}):", inventory.services.len())?;
     for service in &inventory.services {
         writeln!(out, "  {}", printable(service))?;
@@ -35,7 +41,7 @@ pub fn print(out: &mut impl Write, inventory: &Inventory) -> io::Result<()> {
         .map(|p| plain(vec![p.name.clone(), p.version.clone()]))
         .collect();
     let widths = [48, 48].map(Constraint::Length);
-    table(out, &["NAME", "VERSION"], &widths, &packages)?;
+    table(out, screen, &["NAME", "VERSION"], &widths, &packages)?;
     for warning in &inventory.warnings {
         writeln!(out, "warning: {}", printable(warning))?;
     }
@@ -43,5 +49,6 @@ pub fn print(out: &mut impl Write, inventory: &Inventory) -> io::Result<()> {
 }
 
 fn plain(cells: Vec<String>) -> Line {
-    Line { cells, color: None }
+    let cells = cells.into_iter().map(|text| (text, Style::new())).collect();
+    Line { cells }
 }

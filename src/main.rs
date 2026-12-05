@@ -9,12 +9,13 @@ use clap::Parser;
 use cli::{Cli, Command, Scan};
 use inventory::Host;
 use model::Inventory;
+use report::Screen;
 use std::{fs, io, io::Write, path::Path, process::ExitCode};
 
 const FAILED: u8 = 2;
 
 fn main() -> ExitCode {
-    match run(Cli::parse().command) {
+    match run(Cli::parse()) {
         Ok(code) => code,
         Err(error) if is_broken_pipe(&error) => ExitCode::SUCCESS,
         Err(error) => {
@@ -24,7 +25,8 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(command: Command) -> anyhow::Result<ExitCode> {
+fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
+    let screen = Screen::detect(color);
     let mut out = io::stdout().lock();
     match command {
         Command::Inventory { json, host } => {
@@ -32,11 +34,11 @@ fn run(command: Command) -> anyhow::Result<ExitCode> {
             if json {
                 writeln!(out, "{}", serde_json::to_string_pretty(&inventory)?)?;
             } else {
-                report::inventory::print(&mut out, &inventory)?;
+                report::inventory::print(&mut out, screen, &inventory)?;
             }
             Ok(ExitCode::SUCCESS)
         }
-        Command::Scan(options) => scan(&mut out, options),
+        Command::Scan(options) => scan(&mut out, screen, options),
         Command::Update { cache } => {
             let directory = cache
                 .or_else(intel::default_directory)
@@ -49,7 +51,7 @@ fn run(command: Command) -> anyhow::Result<ExitCode> {
     }
 }
 
-fn scan(out: &mut impl Write, options: Scan) -> anyhow::Result<ExitCode> {
+fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<ExitCode> {
     let inventory = match &options.inventory {
         Some(path) => load(path)?,
         None => collect(options.host.as_deref())?,
@@ -61,7 +63,7 @@ fn scan(out: &mut impl Write, options: Scan) -> anyhow::Result<ExitCode> {
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
     } else {
-        report::findings(out, &report, total, options.limit)?;
+        report::findings(out, screen, &report, total, options.limit)?;
     }
     Ok(if report.checked_packages == 0 {
         ExitCode::from(FAILED)
