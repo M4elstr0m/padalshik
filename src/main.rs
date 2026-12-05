@@ -36,6 +36,15 @@ fn run(command: Command) -> anyhow::Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::Scan(options) => scan(&mut out, options),
+        Command::Update { cache } => {
+            let directory = cache
+                .or_else(intel::default_directory)
+                .context("no cache directory, pass --cache")?;
+            intel::update(&directory, |year| eprintln!("downloading NVD {year}"))
+                .map_err(|error| anyhow!(error))?;
+            writeln!(out, "NVD data saved in {}", directory.display())?;
+            Ok(ExitCode::SUCCESS)
+        }
     }
 }
 
@@ -44,7 +53,8 @@ fn scan(out: &mut impl Write, options: Scan) -> anyhow::Result<ExitCode> {
         Some(path) => load(path)?,
         None => inventory::collect(),
     };
-    let mut report = intel::scan(&inventory).map_err(|error| anyhow!(error))?;
+    let cache = options.cache.clone().or_else(intel::default_directory);
+    let mut report = intel::scan(&inventory, cache.as_deref()).map_err(|error| anyhow!(error))?;
     let total = report.findings.len();
     options.filter.apply(&mut report.findings);
     if options.json {

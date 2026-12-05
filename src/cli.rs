@@ -18,6 +18,11 @@ pub enum Command {
     },
     /// Look up the CVEs affecting installed packages
     Scan(Scan),
+    /// Download the NVD data used to check applications (about 255 MB)
+    Update {
+        #[arg(long, value_name = "DIRECTORY")]
+        cache: Option<PathBuf>,
+    },
 }
 
 #[derive(Args)]
@@ -35,4 +40,7 @@ pub struct Scan {
     /// Exit with code 1 when a finding matches the filters
     #[arg(long)]
     pub exit_code: bool,
+    /// Directory holding the data downloaded by `update`
+    #[arg(long, value_name = "DIRECTORY")]
+    pub cache: Option<PathBuf>,
 }
