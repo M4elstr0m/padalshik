@@ -50,7 +50,11 @@ impl Severity {
     }
 
     pub fn badge(self) -> Style {
-        Style::new().fg(Color::Black).bg(self.color()).bold()
+        let text = match self {
+            Self::Medium | Self::Unscored => Color::Black,
+            _ => Color::White,
+        };
+        Style::new().fg(text).bg(self.color()).bold()
     }
 }
 
