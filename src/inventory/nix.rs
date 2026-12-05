@@ -3,6 +3,12 @@ use crate::model::{Package, PackageKind};
 use std::collections::BTreeSet;
 
 const ROOTS: [&str; 2] = ["/run/current-system", "/nix/var/nix/profiles/default"];
+const READ_ONLY_STORE: [&str; 4] = [
+    "--extra-experimental-features",
+    "read-only-local-store",
+    "--store",
+    "local?read-only=true",
+];
 const OUTPUTS: [&str; 6] = ["-bin", "-dev", "-lib", "-man", "-doc", "-out"];
 
 pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
@@ -12,7 +18,8 @@ pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<Stri
     let Some(root) = ROOTS.iter().find(|root| host.exists(root)) else {
         return warnings.push("nix store present but no system profile found".to_owned());
     };
-    match host.run("nix-store", &["-q", "--requisites", root]) {
+    let arguments = [&READ_ONLY_STORE[..], &["-q", "--requisites", root]].concat();
+    match host.run("nix-store", &arguments) {
         Ok(text) => {
             let found: BTreeSet<(String, String)> = text.lines().filter_map(parse).collect();
             packages.extend(
