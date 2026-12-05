@@ -17,6 +17,7 @@ use std::{io, time::Duration};
 const TICK: Duration = Duration::from_millis(220);
 const POLL: Duration = Duration::from_millis(60);
 const HEIGHT: u16 = pixelart::HEIGHT + 2;
+const BAR_WIDTH: usize = 24;
 
 /// Runs `work` while an animated shield and the live finding count are shown
 /// (a terminal only; piped or non-interactive output just runs `work`
@@ -49,8 +50,8 @@ fn animate(progress: &Progress, done: impl Fn() -> bool) -> io::Result<()> {
     terminal.clear()?;
     let mut tick = 0usize;
     loop {
-        let (stage, found) = progress.snapshot();
-        terminal.draw(|frame| draw(frame, tick, &stage, found))?;
+        let (stage, current, total, found) = progress.snapshot();
+        terminal.draw(|frame| draw(frame, tick, &stage, current, total, found))?;
         if done() {
             break;
         }
@@ -69,7 +70,14 @@ fn animate(progress: &Progress, done: impl Fn() -> bool) -> io::Result<()> {
     Ok(())
 }
 
-fn draw(frame: &mut ratatui::Frame, tick: usize, stage: &str, found: usize) {
+fn draw(
+    frame: &mut ratatui::Frame,
+    tick: usize,
+    stage: &str,
+    current: usize,
+    total: usize,
+    found: usize,
+) {
     let [shield, status] =
         Layout::horizontal([Constraint::Length(pixelart::WIDTH + 2), Constraint::Fill(1)])
             .areas(frame.area());
@@ -78,17 +86,31 @@ fn draw(frame: &mut ratatui::Frame, tick: usize, stage: &str, found: usize) {
         .map(|row| Line::from(row.cyan()))
         .collect();
     frame.render_widget(Paragraph::new(rows), shield);
+    let progress_line = if total > 0 {
+        Line::from(vec![
+            bar(current, total),
+            format!(" {current}/{total}").dark_gray(),
+        ])
+    } else {
+        Line::from("")
+    };
     let lines = vec![
         Line::from(""),
         Line::from(vec!["Scanning for CVEs".bold()]),
         Line::from(vec![stage.to_owned().dark_gray()]),
-        Line::from(""),
+        progress_line,
         Line::from(vec![
             format!("{found}").green().bold(),
             " found so far".dark_gray(),
         ]),
     ];
     frame.render_widget(Paragraph::new(lines), status);
+}
+
+fn bar(current: usize, total: usize) -> ratatui::text::Span<'static> {
+    let filled = (current * BAR_WIDTH).div_ceil(total.max(1)).min(BAR_WIDTH);
+    let text = format!("[{}{}]", "#".repeat(filled), "-".repeat(BAR_WIDTH - filled));
+    text.cyan()
 }
 
 pub(super) struct RawMode;

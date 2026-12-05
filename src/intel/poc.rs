@@ -2,6 +2,7 @@ use super::{
     finding::{Finding, Report},
     http::Http,
 };
+use crate::progress::Progress;
 use std::{cmp::Reverse, thread, time::Duration};
 
 const BASE: &str = "https://pocindex.io/";
@@ -9,7 +10,7 @@ const HEAD_BYTES: u64 = 48 * 1024;
 const MOST_LOOKUPS: usize = 30;
 const PAUSE: Duration = Duration::from_millis(400);
 
-pub fn annotate(http: &Http, report: &mut Report) {
+pub fn annotate(http: &Http, report: &mut Report, progress: &Progress) {
     let mut cves: Vec<&str> = report
         .findings
         .iter()
@@ -28,8 +29,10 @@ pub fn annotate(http: &Http, report: &mut Report) {
         Reverse(worst.unwrap_or_default().1.to_bits()) as Reverse<u64>
     });
     let asked = cves.len().min(MOST_LOOKUPS);
+    progress.phase("looking up public exploits", asked);
     let mut found = Vec::new();
     for cve in &cves[..asked] {
+        progress.step();
         match http.head_text(&format!("{BASE}{cve}"), HEAD_BYTES) {
             Ok(Some(page)) => {
                 if let Some(top) = top_repo(&page) {

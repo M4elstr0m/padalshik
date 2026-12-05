@@ -50,13 +50,11 @@ pub fn scan(
     progress.stage("reading distribution advisories");
     let advisories = complement::collect(&http, os, &system, &mut report.warnings)?;
     let from_language = std::mem::take(&mut report.findings);
-    progress.stage("matching against the local NVD database");
-    upstream::scan(os, &system, cache, &advisories.open, &mut report);
+    upstream::scan(os, &system, cache, &advisories.open, &mut report, progress);
     complement::merge(&http, &mut report.findings, advisories);
     report.findings.extend(from_language);
     progress.found(report.findings.len());
-    progress.stage("asking EUVD about unmatched items");
-    euvd::second_opinion(&http, &mut report);
+    euvd::second_opinion(&http, &mut report, progress);
     dedup(&mut report.findings);
     progress.found(report.findings.len());
     coverage::settle(inventory, &mut report);
@@ -65,8 +63,7 @@ pub fn scan(
     exposure::annotate(inventory, &mut report.findings);
     classify::annotate(&mut report.findings);
     applicability::annotate(inventory, &mut report.findings);
-    progress.stage("looking up public exploits");
-    poc::annotate(&http, &mut report);
+    poc::annotate(&http, &mut report, progress);
     progress.found(report.findings.len());
     Ok(report)
 }
