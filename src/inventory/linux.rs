@@ -24,7 +24,10 @@ pub fn collect(host: &Host, inventory: &mut Inventory) {
     }
     match services(host) {
         Ok(services) => inventory.services = services,
-        Err(error) => inventory.warnings.push(format!("services: {error}")),
+        Err(_) => {
+            let note = "services not listed: neither systemd nor OpenRC answered";
+            inventory.warnings.push(note.to_owned());
+        }
     }
 }
 
