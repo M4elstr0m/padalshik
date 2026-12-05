@@ -5,14 +5,17 @@ use super::{
     severity::{Severity, is_weak},
     unchecked,
 };
-use crate::intel::finding::{Confidence, Finding, Patch, Report};
+use crate::intel::{
+    finding::{Confidence, Finding, Patch, Report},
+    poc,
+};
 use ratatui::{
     layout::Constraint,
     style::{Style, Stylize},
 };
 use std::io::{self, Write};
 
-const HEADER: [&str; 16] = [
+const HEADER: [&str; 17] = [
     "SEVERITY",
     "CVE",
     "CVSS",
@@ -21,6 +24,7 @@ const HEADER: [&str; 16] = [
     "NEW",
     "TYPE",
     "COND",
+    "POC",
     "PACKAGE",
     "INSTALLED",
     "EXPOSED",
@@ -30,8 +34,8 @@ const HEADER: [&str; 16] = [
     "MATCH",
     "SUMMARY",
 ];
-const WIDTHS: [u16; 15] = [10, 18, 4, 5, 3, 3, 11, 4, 7, 9, 7, 8, 3, 8, 8];
-const SIZED_TO_CONTENT: [usize; 3] = [8, 9, 13];
+const WIDTHS: [u16; 16] = [10, 18, 4, 5, 3, 3, 11, 4, 6, 7, 9, 7, 8, 3, 8, 8];
+const SIZED_TO_CONTENT: [usize; 3] = [9, 10, 14];
 const WIDEST: usize = 28;
 const NARROWEST_WITH_SUMMARY: u16 = 190;
 
@@ -158,6 +162,17 @@ fn line(finding: &Finding) -> Line {
                 .to_owned(),
                 plain.yellow(),
             ),
+            {
+                let stars = poc::label(finding);
+                (
+                    stars,
+                    if finding.exploit.is_some() {
+                        plain.light_red()
+                    } else {
+                        plain
+                    },
+                )
+            },
             (finding.package.clone(), plain.bold()),
             (finding.installed.clone(), plain),
             (exposure_label(finding).to_owned(), plain),
