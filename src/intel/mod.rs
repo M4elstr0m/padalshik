@@ -39,6 +39,10 @@ pub fn scan(inventory: &Inventory) -> Result<Report, String> {
         }
         Some(Source::ArchTracker) => {
             report.findings = arch::scan(&http, &checked)?;
+            if report.findings.iter().any(|f| f.fixed.is_none()) {
+                let note = "Arch tracker entries without a fixed version may be outdated";
+                report.warnings.push(note.to_owned());
+            }
             if os.id != "arch" {
                 let note = "Arch derivative: matched against Arch versions, expect inaccuracies";
                 report.warnings.push(note.to_owned());
