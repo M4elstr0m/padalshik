@@ -1,4 +1,7 @@
-use super::{entry::Entry, names, platform::Platform, select::affecting, store, vendor, version};
+use super::{
+    dictionary, entry::Entry, identity::Dictionary, names, names::Candidate, platform::Platform,
+    select::affecting, store, vendor, version,
+};
 use crate::{
     intel::finding::{Finding, Reason, Unmatched},
     model::{Package, PackageKind},
@@ -20,11 +23,20 @@ pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Out
     let windows = packages
         .iter()
         .any(|p| p.kind == PackageKind::OperatingSystem && p.name == "windows");
-    let wanted: HashSet<String> = packages
+    let mut wanted: HashSet<String> = packages
         .iter()
         .flat_map(|p| names::candidates(p))
         .map(|candidate| candidate.product)
         .collect();
+    let homepages = packages
+        .iter()
+        .filter_map(|p| p.vendor.as_deref().and_then(dictionary::homepage))
+        .collect();
+    let dictionary = Dictionary::load(directory, &wanted, &homepages)?;
+    for package in packages {
+        let found = dictionary.by_homepage(package.vendor.as_deref());
+        wanted.extend(found.into_iter().map(|(_, product)| product));
+    }
     let platform = Platform::of_host(os);
     let index = load(directory, platform, |product| {
         wanted.contains(product) || (windows && product.starts_with("windows_"))
@@ -35,9 +47,9 @@ pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Out
         let known = if windows && package.kind == PackageKind::OperatingSystem {
             super::windows_os::match_build(&index, package, &mut found)
                 .then_some(())
-                .ok_or(Reason::NoRecord)
+                .ok_or(Reason::Unrecorded)
         } else {
-            match_package(&index, package, &mut found)
+            match_package(&index, &dictionary, package, &mut found)
         };
         if let Err(reason) = known {
             unmatched.push(Unmatched {
@@ -73,7 +85,12 @@ fn load(directory: &Path, platform: Platform, wanted: impl Fn(&str) -> bool) -> 
 
 pub type Found = BTreeMap<(String, String, String), Finding>;
 
-fn match_package(index: &Index, package: &Package, found: &mut Found) -> Result<(), Reason> {
+fn match_package(
+    index: &Index,
+    dictionary: &Dictionary,
+    package: &Package,
+    found: &mut Found,
+) -> Result<(), Reason> {
     let released = matches!(
         package.kind,
         PackageKind::Pacman | PackageKind::Aur | PackageKind::Rpm | PackageKind::Dpkg
@@ -82,14 +99,20 @@ fn match_package(index: &Index, package: &Package, found: &mut Found) -> Result<
     if !installed.starts_with(|c: char| c.is_ascii_digit()) {
         return Err(Reason::NoComparableVersion);
     }
-    let mut reason = Reason::NoRecord;
     let hint = package.vendor.as_deref().unwrap_or_default();
-    for candidate in names::candidates(package) {
+    let mut candidates = names::candidates(package);
+    let by_homepage = dictionary.by_homepage(package.vendor.as_deref());
+    let mut identified = !by_homepage.is_empty();
+    candidates.extend(by_homepage.into_iter().map(|(vendor, product)| Candidate {
+        product,
+        vendor: Some(vendor),
+    }));
+    for candidate in candidates {
+        identified |= dictionary.names.contains(&candidate.product);
         let Some(entries) = index.get(&candidate.product) else {
             continue;
         };
         let Some((vendors, confidence)) = vendor::choose(&candidate, hint, entries) else {
-            reason = Reason::AmbiguousVendor;
             continue;
         };
         let affecting = affecting(entries, &vendors, &installed);
@@ -112,5 +135,9 @@ fn match_package(index: &Index, package: &Package, found: &mut Found) -> Result<
         }
         return Ok(());
     }
-    Err(reason)
+    if identified {
+        Ok(())
+    } else {
+        Err(Reason::Unrecorded)
+    }
 }
