@@ -50,6 +50,14 @@ pub fn header(
             ),
         ]),
     ];
+    let mut lines = lines;
+    if report.hidden.uncertain > 0 {
+        let note = format!(
+            "{} uncertain matches ({} KEV) not listed, see --show-uncertain",
+            report.hidden.uncertain, report.hidden.exploited
+        );
+        lines.push(Line::from(vec!["Hidden    ".dark_gray(), note.yellow()]));
+    }
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(Style::new().fg(Color::Cyan))

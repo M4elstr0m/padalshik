@@ -40,10 +40,17 @@ pub struct Unmatched {
 }
 
 #[derive(Debug, Default, Serialize)]
+pub struct Hidden {
+    pub uncertain: usize,
+    pub exploited: usize,
+}
+
+#[derive(Debug, Default, Serialize)]
 pub struct Report {
     pub host: String,
     pub checked_packages: usize,
     pub findings: Vec<Finding>,
+    pub hidden: Hidden,
     pub tracker_only: Vec<String>,
     pub unmatched: Vec<Unmatched>,
     pub warnings: Vec<String>,

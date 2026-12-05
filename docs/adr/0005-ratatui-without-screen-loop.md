@@ -24,7 +24,8 @@ Control characters are removed from all host and network text.
 
 ## Order
 
-Confirmed before uncertain matches. Then KEV, severity, CVSS, EPSS.
+Uncertain matches are hidden unless `--show-uncertain` (user decision), and
+then listed after confirmed ones. Within a group: KEV, severity, CVSS, EPSS.
 
 ## Exit codes
 
