@@ -1,0 +1,34 @@
+# Upstream matching
+
+Code: `src/intel/nvd/`.
+
+## Pipeline
+
+1. `names.rs`: package name to candidate product names, plus aliases.
+2. `vendor.rs`: pick the vendor. The hint is the homepage (pacman) or publisher (Windows).
+3. `version.rs`: strip epoch, package release and VCS suffixes, then compare.
+4. `matching.rs`: apply ranges. Ranged data beats rangeless data for the same CVE.
+
+## MATCH column
+
+| Value | Meaning |
+|---|---|
+| `advisory` | distribution, GHSA or OSV advisory |
+| `vendor` | product and vendor corroborated |
+| `name?` | product name only, may be an unrelated product |
+| `all-ver?` | the record gives no version bounds |
+
+`--strict` drops the last two.
+
+## Known false positives and misses
+
+- Same name, different product: `gd` (Perl module), `gpm`.
+- Old rangeless records against new versions.
+- Software bundled inside an application (Electron, static libraries) is not seen.
+- A name absent from NVD is listed as NOT checked, even if it has no CVE at all.
+- `defaultStatus: affected` with only `unaffected` ranges is ignored.
+- Windows builds match entries whose upper bound shares the build number.
+
+## Adding an alias
+
+Add `(package, product, vendor)` to `ALIASES` in `names.rs`.
