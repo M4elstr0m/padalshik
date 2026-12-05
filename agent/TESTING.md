@@ -27,6 +27,15 @@ This tests matching only, not the collectors.
 Put a script named `ssh` on `PATH` that runs its last argument with `sh -c`, then
 compare `inventory --json` with `inventory --json --host fake`. They must match.
 
+## Real ssh against a container
+
+Run `debian:12-slim` with `--memory 256m --cpus 1`, install `openssh-server` in it,
+publish port 22 on `127.0.0.1` only. Use a temporary key and an `ssh` wrapper on
+`PATH` that passes `-F` with a scratch config. `docker diff` before and after a scan
+must be identical.
+
+Screenshot: `xvfb-run` with `konsole`, then ImageMagick `import -window root`.
+
 ## Arch tracker
 
 Compare `(package, CVE)` pairs of findings with an `AVG` advisory against

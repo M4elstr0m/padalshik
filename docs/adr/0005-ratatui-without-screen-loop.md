@@ -5,7 +5,8 @@ Status: accepted (2026-12-05)
 ## Decision
 
 Widgets render into an in-memory `Buffer`. Rows are written as plain lines.
-Color is added per row only on a terminal, never on Windows, and honors `NO_COLOR`.
+Cell styles are converted to ANSI. Auto color: terminal only, not on Windows, honors
+`NO_COLOR`. `--color always|never` overrides.
 Control characters are removed from all host and network text.
 
 ## Reason
@@ -20,6 +21,10 @@ Control characters are removed from all host and network text.
   cursor, which fails in pipes and some remote shells.
 - Alternate screen UI: excluded by the user.
 - A plain table crate: the user asked for Ratatui.
+
+## Order
+
+Confirmed before uncertain matches. Then KEV, severity, CVSS, EPSS.
 
 ## Exit codes
 
