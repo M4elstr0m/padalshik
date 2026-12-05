@@ -49,6 +49,8 @@ pub struct Finding {
     pub kind: &'static str,
     pub ruled_out: Option<String>,
     pub condition: Option<String>,
+    pub exploit: Option<String>,
+    pub exploit_stars: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
