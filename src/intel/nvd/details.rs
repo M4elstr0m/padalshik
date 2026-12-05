@@ -11,22 +11,32 @@ pub fn describe(directory: &Path, findings: &mut [Finding]) -> io::Result<()> {
     let mut details = HashMap::new();
     for line in store::lines(&directory.join(store::CVES))? {
         let line = line?;
-        let mut fields = line.splitn(4, '\t');
-        if let (Some(cve), Some(score), Some(vector), Some(summary)) =
-            (fields.next(), fields.next(), fields.next(), fields.next())
-            && wanted.contains(cve)
+        let mut fields = line.splitn(5, '\t');
+        if let (Some(cve), Some(score), Some(vector), Some(weaknesses), Some(summary)) = (
+            fields.next(),
+            fields.next(),
+            fields.next(),
+            fields.next(),
+            fields.next(),
+        ) && wanted.contains(cve)
         {
             let vector = Some(vector.to_owned()).filter(|v| !v.is_empty());
             details.insert(
                 cve.to_owned(),
-                (score.parse().ok(), vector, summary.to_owned()),
+                (
+                    score.parse().ok(),
+                    vector,
+                    weaknesses.to_owned(),
+                    summary.to_owned(),
+                ),
             );
         }
     }
     for finding in findings {
-        if let Some((score, vector, summary)) = details.get(&finding.cve) {
+        if let Some((score, vector, weaknesses, summary)) = details.get(&finding.cve) {
             finding.cvss = *score;
             finding.vector.clone_from(vector);
+            finding.weaknesses.clone_from(weaknesses);
             finding.summary.clone_from(summary);
         }
     }

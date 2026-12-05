@@ -26,6 +26,7 @@ the host.
 
 ## Primary
 
+- NVD product list `feeds/json/cpe/2.0/nvdcpe-2.0.tar.gz` (86 MB), by `update`.
 - NVD yearly feeds, downloaded by `update`. See [MATCHING.md](MATCHING.md).
 - EUVD `euvdservices.enisa.europa.eu/api/`: `kev/dump`, `search?product=`.
 

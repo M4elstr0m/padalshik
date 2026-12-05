@@ -74,6 +74,9 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
     } else {
         report::findings(out, screen, &report, total, options.limit)?;
+        if options.show_unrecorded {
+            writeln!(out, "\nNo public record: {}", report.no_record.join(", "))?;
+        }
     }
     Ok(if report.checked_packages == 0 {
         ExitCode::from(FAILED)

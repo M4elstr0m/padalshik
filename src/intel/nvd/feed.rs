@@ -22,6 +22,8 @@ pub struct Cve {
     #[serde(default)]
     pub metrics: Value,
     #[serde(default)]
+    pub weaknesses: Value,
+    #[serde(default)]
     pub configurations: Vec<Configuration>,
     #[serde(default)]
     pub affected: Vec<Affected>,

@@ -30,7 +30,7 @@ const ALIASES: [(&str, &str, &str); 24] = [
 
 pub struct Candidate {
     pub product: String,
-    pub vendor: Option<&'static str>,
+    pub vendor: Option<String>,
 }
 
 pub fn candidates(package: &Package) -> Vec<Candidate> {
@@ -43,6 +43,7 @@ pub fn candidates(package: &Package) -> Vec<Candidate> {
 
 fn by_name(package: &Package, name: &str) -> Vec<Candidate> {
     let lower = name.to_lowercase();
+    let lower = lower.strip_prefix("lib32-").unwrap_or(&lower).to_owned();
     let base = match package.kind {
         PackageKind::WindowsApp | PackageKind::MacApp => display_name(&lower),
         PackageKind::Flatpak => lower.rsplit('.').next().unwrap_or(&lower).to_owned(),
@@ -57,7 +58,7 @@ fn by_name(package: &Package, name: &str) -> Vec<Candidate> {
     if let Some((_, product, vendor)) = alias {
         return vec![Candidate {
             product: product.to_owned(),
-            vendor: Some(vendor),
+            vendor: Some(vendor.to_owned()),
         }];
     }
     let mut names = vec![base.clone(), base.replace('-', "_")];

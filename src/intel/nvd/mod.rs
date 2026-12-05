@@ -2,8 +2,10 @@ mod affected;
 mod convert;
 mod cpe;
 mod details;
+mod dictionary;
 mod entry;
 mod feed;
+mod identity;
 mod matching;
 mod names;
 mod platform;
@@ -14,6 +16,7 @@ mod vendor;
 mod version;
 mod windows_os;
 
+pub use dictionary::update as update_dictionary;
 pub use matching::scan;
 pub use store::{default_directory, update};
 pub use version::compare as compare_versions;

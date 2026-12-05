@@ -31,11 +31,11 @@ pub fn header(
         ]),
         Line::from(vec![
             "Software  ".dark_gray(),
-            format!("{} checked", report.checked_packages).green(),
+            format!("{} identified", report.checked_packages).green(),
             "  ".into(),
-            format!("{} distribution data only", report.tracker_only.len()).yellow(),
+            format!("{} searched, no record anywhere", report.no_record.len()).yellow(),
             "  ".into(),
-            format!("{} NOT checked", report.unmatched.len()).light_red(),
+            format!("{} could not be checked", report.unmatched.len()).light_red(),
         ]),
         Line::from(vec![
             "Findings  ".dark_gray(),
@@ -72,6 +72,13 @@ pub fn header(
             "New       ".dark_gray(),
             note.light_red().bold(),
         ]));
+    }
+    if report.hidden.ruled_out > 0 {
+        let note = format!(
+            "{} cannot apply here, see --show-ruled-out",
+            report.hidden.ruled_out
+        );
+        lines.push(Line::from(vec!["Ruled out ".dark_gray(), note.green()]));
     }
     let block = Block::bordered()
         .border_type(BorderType::Rounded)

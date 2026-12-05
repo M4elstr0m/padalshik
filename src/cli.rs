@@ -43,6 +43,9 @@ pub struct Scan {
     pub host: Option<String>,
     #[arg(long)]
     pub json: bool,
+    /// List the items for which no source has any record
+    #[arg(long)]
+    pub show_unrecorded: bool,
     /// Print only the first N findings (default: all of them)
     #[arg(long, value_name = "N")]
     pub limit: Option<usize>,

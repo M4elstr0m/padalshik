@@ -12,7 +12,7 @@ pub fn choose<'a>(
     let corroborated: BTreeSet<&str> = all
         .iter()
         .copied()
-        .filter(|vendor| match candidate.vendor {
+        .filter(|vendor| match &candidate.vendor {
             Some(known) => *vendor == known,
             None => {
                 let short = squash(vendor.trim_end_matches("_project"));
@@ -34,7 +34,7 @@ pub fn choose<'a>(
     if !own.is_empty() {
         return Some((own, Confidence::Vendor));
     }
-    (all.len() == 1).then_some((all, Confidence::NameOnly))
+    (!all.is_empty()).then_some((all, Confidence::NameOnly))
 }
 
 fn squash(text: &str) -> String {
