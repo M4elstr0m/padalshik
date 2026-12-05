@@ -55,6 +55,10 @@ Remote, nothing written on the target:
 cargo run --release -- scan --host user@server
 ```
 
+```bash
+cargo run --release -- scan --host winrm://user@windows-host
+```
+
 Offline target: save `inventory --json` there, run `scan --inventory file` elsewhere.
 
 ## Layout
@@ -86,3 +90,6 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - "Read-only" must be proven: `docker diff` around a scan. `nix-store` writes SQLite
   side files unless the store is opened read-only.
 - EUVD blocks bursts. Never query it in parallel.
+- `pocindex.io` blocks bursts too and is asked slowly, capped per scan.
+- A winrm-rs `Shell` borrows its `WinrmClient`: opening a new shell per command
+  avoids that lifetime, at the cost of one extra round trip each.

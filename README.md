@@ -23,7 +23,7 @@ cargo run --release -- update
 ```
 
 ```bash
-cargo run --release -- scan --host user@server
+cargo run --release -- scan --host winrm://user@windows-host
 ```
 
 ```bash

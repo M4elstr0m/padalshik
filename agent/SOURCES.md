@@ -32,6 +32,11 @@ the host.
 
 Distribution sources above only complement NVD (ADR 0009). Language packages: OSV.
 
+## Exploits and dates
+
+`pocindex.io` for public exploit links (see ADR 0012). Dates come with NVD,
+OSV and distribution records.
+
 ## Not covered
 
 Microsoft MSRC and Apple security releases. Distribution data for Red Hat, Fedora,

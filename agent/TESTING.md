@@ -22,6 +22,14 @@ then run `scan --inventory file.json`. Known positive: debian `11`, source
 
 This tests matching only, not the collectors.
 
+## Windows over winrm, without a real Windows host
+
+`dockur/windows` in Docker (KVM required): downloads and installs Windows
+unattended. WinRM is not enabled by default; bootstrap it once over RDP with
+`xfreerdp3`, blind keystrokes through a headless `Xvfb` (never shown), typing
+`winrm quickconfig -quiet` and a firewall rule. After that, `--host
+winrm+http://user@host` works like any other target.
+
 ## Remote collection without a server
 
 Put a script named `ssh` on `PATH` that runs its last argument with `sh -c`, then
