@@ -6,6 +6,7 @@ use super::{
     unchecked,
 };
 use crate::intel::{
+    age,
     finding::{Confidence, Finding, Patch, Report},
     poc,
 };
@@ -15,7 +16,7 @@ use ratatui::{
 };
 use std::io::{self, Write};
 
-const HEADER: [&str; 17] = [
+const HEADER: [&str; 18] = [
     "SEVERITY",
     "CVE",
     "CVSS",
@@ -26,6 +27,7 @@ const HEADER: [&str; 17] = [
     "COND",
     "POC",
     "PACKAGE",
+    "AGE",
     "INSTALLED",
     "EXPOSED",
     "REACH",
@@ -34,8 +36,8 @@ const HEADER: [&str; 17] = [
     "MATCH",
     "SUMMARY",
 ];
-const WIDTHS: [u16; 16] = [10, 18, 4, 5, 3, 3, 11, 4, 6, 7, 9, 7, 8, 3, 8, 8];
-const SIZED_TO_CONTENT: [usize; 3] = [9, 10, 14];
+const WIDTHS: [u16; 17] = [10, 18, 4, 5, 3, 3, 11, 4, 6, 7, 5, 7, 8, 5, 3, 8, 8];
+const SIZED_TO_CONTENT: [usize; 3] = [9, 11, 15];
 const WIDEST: usize = 28;
 const NARROWEST_WITH_SUMMARY: u16 = 190;
 
@@ -101,6 +103,13 @@ pub fn findings(
         screen.line(out, vec!["! ".yellow().bold(), printable(warning).yellow()])?;
     }
     Ok(())
+}
+
+fn age_label(finding: &Finding) -> String {
+    match finding.known_since.as_deref().and_then(age::days_since) {
+        Some(days) => format!("{days}d"),
+        None => "-".to_owned(),
+    }
 }
 
 fn widths(lines: &[Line]) -> Vec<Constraint> {
@@ -174,6 +183,7 @@ fn line(finding: &Finding) -> Line {
                 )
             },
             (finding.package.clone(), plain.bold()),
+            (age_label(finding), plain.dark_gray()),
             (finding.installed.clone(), plain),
             (exposure_label(finding).to_owned(), plain),
             (

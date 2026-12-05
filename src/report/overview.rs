@@ -2,7 +2,10 @@ use super::{
     render::{Screen, printable},
     severity::{Severity, is_weak},
 };
-use crate::intel::finding::{Finding, Report};
+use crate::intel::{
+    age,
+    finding::{Finding, Patch, Report},
+};
 use ratatui::{
     style::{Color, Style, Stylize},
     text::{Line, Span},
@@ -79,6 +82,29 @@ pub fn header(
             report.hidden.ruled_out
         );
         lines.push(Line::from(vec!["Ruled out ".dark_gray(), note.green()]));
+    }
+    let oldest = report
+        .findings
+        .iter()
+        .filter(|f| f.fixed.is_some() || f.patch == Patch::Open)
+        .filter_map(|f| {
+            f.known_since
+                .as_deref()
+                .and_then(age::days_since)
+                .map(|d| (d, f))
+        })
+        .max_by_key(|(days, _)| *days);
+    if let Some((days, finding)) = oldest {
+        let note = format!(
+            "{days} days open: {} {} (known since {})",
+            finding.package,
+            finding.cve,
+            finding.known_since.as_deref().unwrap_or_default()
+        );
+        lines.push(Line::from(vec![
+            "Oldest    ".dark_gray(),
+            note.light_red().bold(),
+        ]));
     }
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
