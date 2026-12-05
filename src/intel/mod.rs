@@ -1,7 +1,9 @@
 mod arch;
-mod distro;
+mod complement;
 mod ecosystem;
 mod enrich;
+mod euvd;
+mod exposure;
 pub mod finding;
 mod http;
 mod language;
@@ -30,12 +32,17 @@ pub fn scan(inventory: &Inventory, cache: Option<&Path>) -> Result<Report, Strin
         .iter()
         .partition(|p| language::ecosystem(p.kind).is_some());
     language::scan(&http, &language, &mut report)?;
-    let rest = distro::scan(&http, os, &system, &mut report)?;
-    upstream::scan(os, &rest, cache, &mut report);
+    let advisories = complement::collect(&http, os, &system, &mut report.warnings)?;
+    let from_language = std::mem::take(&mut report.findings);
+    upstream::scan(os, &system, cache, &advisories.open, &mut report);
+    complement::merge(&http, &mut report.findings, advisories);
+    report.findings.extend(from_language);
+    euvd::second_opinion(&http, &mut report);
     dedup(&mut report.findings);
     report.checked_packages =
         inventory.packages.len() - report.unmatched.len() - report.tracker_only.len();
     enrich::enrich(&http, &mut report.findings, &mut report.warnings);
+    exposure::annotate(inventory, &mut report.findings);
     Ok(report)
 }
 
