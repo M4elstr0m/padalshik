@@ -14,10 +14,13 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
 - CLI only. Ratatui renders output. No screen loop, no interactivity.
 - Cross-platform: Windows (old to new), macOS, major Linux distros, Raspberry Pi.
 - Read-only on the audited host, always. Never offensive: no exploitation, no probing.
-  The only files written are the tool's own cache, by `update`.
+  The only files written are in the tool's own local cache (data and history).
 - Check ALL software, not only the distribution's: AUR, Windows and macOS applications,
   Flatpak, Snap, language packages. Every CVE on the system counts.
 - Never report an unchecked component as safe. Show what was not covered.
+- NVD and EUVD lead. Other sources complement them (ADR 0009).
+- Think both ways: whatever makes it efficient helps defenders and attackers. Report
+  from an attacker's view too, while the tool itself stays read-only.
 - Every `.md` file is at most 250 lines. README stays bare.
 - Never edit `INITIAL_PROMPT.md`.
 - Branch from `dev`. Conventional commits, present tense, at most 120 changed lines.
@@ -80,3 +83,6 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - Vendor data is often free text and per branch (NVIDIA). A silently skipped record
   is a false "safe": test new formats against real records.
 - Compare Arch tracker results with `arch-audit` after touching `arch.rs`.
+- "Read-only" must be proven: `docker diff` around a scan. `nix-store` writes SQLite
+  side files unless the store is opened read-only.
+- EUVD blocks bursts. Never query it in parallel.

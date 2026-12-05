@@ -24,14 +24,14 @@ A scan sends package names and versions to OSV, and CVE ids to OSV and FIRST.
 The Arch tracker and KEV are plain downloads. Nothing about users or services leaves
 the host.
 
-## Applications
+## Primary
 
-NVD yearly feeds, `nvd.nist.gov/feeds/json/cve/2.0/`, downloaded by `update`.
-See [MATCHING.md](MATCHING.md). Language packages go to OSV (PyPI, npm, crates.io).
+- NVD yearly feeds, downloaded by `update`. See [MATCHING.md](MATCHING.md).
+- EUVD `euvdservices.enisa.europa.eu/api/`: `kev/dump`, `search?product=`.
 
-## Not covered yet
+Distribution sources above only complement NVD (ADR 0009). Language packages: OSV.
 
-Distribution advisories for Red Hat, Fedora, CentOS, SUSE (matched upstream instead).
-Microsoft MSRC and Apple security releases (OS matched through NVD only).
-Third party `.deb` and `.rpm` repositories on supported distributions.
-AppImages, hand-installed programs, Go binaries, gems, containers and their images.
+## Not covered
+
+Microsoft MSRC and Apple security releases. Distribution data for Red Hat, Fedora,
+SUSE, NixOS. AppImages, hand-installed programs, Go binaries, gems.
