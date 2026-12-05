@@ -13,7 +13,7 @@ type View = (&'static str, fn(&Finding) -> bool);
 pub fn print(out: &mut impl Write, screen: Screen, findings: &[Finding]) -> io::Result<()> {
     let views: [View; 3] = [
         ("Known exploited in real attacks", |f| f.kev),
-        ("Network service, no login needed", |f| {
+        ("Listening process, remote, no login", |f| {
             f.exposure == Exposure::Network && Reach::of(f.vector.as_deref()) == Reach::Remote
         }),
         ("Local, 7.0+, in running code", |f| {
