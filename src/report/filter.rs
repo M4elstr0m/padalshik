@@ -22,6 +22,9 @@ pub struct Filter {
     /// Also list CVEs your distribution reports as already patched
     #[arg(long)]
     pub show_patched: bool,
+    /// Also list CVEs whose stated conditions cannot apply to this host
+    #[arg(long)]
+    pub show_ruled_out: bool,
     /// Keep only findings that were not there at the previous scan of this host
     #[arg(long)]
     pub new: bool,
@@ -41,6 +44,10 @@ impl Filter {
         });
         let mut hidden = Hidden::default();
         findings.retain(|f| {
+            if !self.show_ruled_out && f.ruled_out.is_some() {
+                hidden.ruled_out += 1;
+                return false;
+            }
             if !self.show_patched && f.patch == Patch::Patched {
                 hidden.patched += 1;
                 return false;
