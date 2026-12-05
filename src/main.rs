@@ -7,6 +7,7 @@ mod report;
 use anyhow::{Context, anyhow};
 use clap::Parser;
 use cli::{Cli, Command, Scan};
+use inventory::Host;
 use model::Inventory;
 use std::{fs, io, io::Write, path::Path, process::ExitCode};
 
@@ -26,8 +27,8 @@ fn main() -> ExitCode {
 fn run(command: Command) -> anyhow::Result<ExitCode> {
     let mut out = io::stdout().lock();
     match command {
-        Command::Inventory { json } => {
-            let inventory = inventory::collect();
+        Command::Inventory { json, host } => {
+            let inventory = collect(host.as_deref())?;
             if json {
                 writeln!(out, "{}", serde_json::to_string_pretty(&inventory)?)?;
             } else {
@@ -51,7 +52,7 @@ fn run(command: Command) -> anyhow::Result<ExitCode> {
 fn scan(out: &mut impl Write, options: Scan) -> anyhow::Result<ExitCode> {
     let inventory = match &options.inventory {
         Some(path) => load(path)?,
-        None => inventory::collect(),
+        None => collect(options.host.as_deref())?,
     };
     let cache = options.cache.clone().or_else(intel::default_directory);
     let mut report = intel::scan(&inventory, cache.as_deref()).map_err(|error| anyhow!(error))?;
@@ -69,6 +70,14 @@ fn scan(out: &mut impl Write, options: Scan) -> anyhow::Result<ExitCode> {
     } else {
         ExitCode::SUCCESS
     })
+}
+
+fn collect(target: Option<&str>) -> anyhow::Result<Inventory> {
+    let host = match target {
+        Some(target) => Host::remote(target).map_err(|error| anyhow!(error))?,
+        None => Host::Local,
+    };
+    Ok(inventory::collect(&host))
 }
 
 fn load(path: &Path) -> anyhow::Result<Inventory> {
