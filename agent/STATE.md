@@ -1,5 +1,18 @@
 # State (newest first)
 
+## 2026-12-05: styled output, first real ssh test
+
+Done: summary box, severity bars, "fix these first", criticality order, `--color`.
+
+Verified: `scan --host` over real ssh against a `debian:12-slim` container: 111
+packages, 173 findings, `docker diff` unchanged by the scan. Terminal screenshot
+checked. The test added `openssh-server`, so openssh findings come from that.
+
+NOT verified: Windows consoles, light color schemes, terminals under 100 columns.
+
+Known weak: Debian "unimportant" or ignored CVEs are not separated. The listed KEV
+openssh CVE names musl without PAM, which Debian does not use.
+
 ## 2026-12-05: remote scan, platform split, accuracy fixes
 
 Done: `--host` over ssh, per platform database, vendor sentence parsing, NVIDIA
