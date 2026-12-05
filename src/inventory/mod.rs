@@ -11,6 +11,7 @@ mod nix;
 mod shell;
 mod ssh;
 mod windows;
+mod winrm;
 
 use crate::model::Inventory;
 pub use host::Host;
@@ -25,7 +26,7 @@ pub fn collect(host: &Host) -> Inventory {
             .warnings
             .push(format!("no collector for operating system '{other}'")),
     }
-    if matches!(host, Host::Ssh(_)) && host.family() == "windows" {
+    if host.is_remote_windows() {
         let note = "language packages are NOT inventoried on remote Windows hosts";
         inventory.warnings.push(note.to_owned());
     } else {
