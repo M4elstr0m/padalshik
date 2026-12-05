@@ -1,11 +1,78 @@
+mod cli;
 mod intel;
 mod inventory;
 mod model;
+mod report;
 
-fn main() {
-    let report = intel::scan(&inventory::collect());
-    println!(
-        "{}",
-        serde_json::to_string(&report.ok()).unwrap_or_default()
-    );
+use anyhow::{Context, anyhow};
+use clap::Parser;
+use cli::{Cli, Command, Scan};
+use model::Inventory;
+use std::{fs, io, io::Write, path::Path, process::ExitCode};
+
+const FAILED: u8 = 2;
+
+fn main() -> ExitCode {
+    match run(Cli::parse().command) {
+        Ok(code) => code,
+        Err(error) if is_broken_pipe(&error) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error:#}");
+            ExitCode::from(FAILED)
+        }
+    }
+}
+
+fn run(command: Command) -> anyhow::Result<ExitCode> {
+    let mut out = io::stdout().lock();
+    match command {
+        Command::Inventory { json } => {
+            let inventory = inventory::collect();
+            if json {
+                writeln!(out, "{}", serde_json::to_string_pretty(&inventory)?)?;
+            } else {
+                report::inventory::print(&mut out, &inventory)?;
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Scan(options) => scan(&mut out, options),
+    }
+}
+
+fn scan(out: &mut impl Write, options: Scan) -> anyhow::Result<ExitCode> {
+    let inventory = match &options.inventory {
+        Some(path) => load(path)?,
+        None => inventory::collect(),
+    };
+    let mut report = intel::scan(&inventory).map_err(|error| anyhow!(error))?;
+    let total = report.findings.len();
+    options.filter.apply(&mut report.findings);
+    if options.json {
+        writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
+    } else {
+        report::findings(out, &report, total, options.limit)?;
+    }
+    Ok(if report.checked_packages == 0 {
+        ExitCode::from(FAILED)
+    } else if options.exit_code && !report.findings.is_empty() {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
+fn load(path: &Path) -> anyhow::Result<Inventory> {
+    let text = if path == Path::new("-") {
+        io::read_to_string(io::stdin())
+    } else {
+        fs::read_to_string(path)
+    }
+    .with_context(|| format!("cannot read {}", path.display()))?;
+    serde_json::from_str(&text).context("not an inventory file")
+}
+
+fn is_broken_pipe(error: &anyhow::Error) -> bool {
+    error
+        .downcast_ref::<io::Error>()
+        .is_some_and(|error| error.kind() == io::ErrorKind::BrokenPipe)
 }

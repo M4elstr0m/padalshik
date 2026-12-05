@@ -1,0 +1,38 @@
+use crate::report::filter::Filter;
+use clap::{Args, Parser, Subcommand};
+use std::path::PathBuf;
+
+#[derive(Parser)]
+#[command(version, about = "List the CVEs affecting this host")]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+#[derive(Subcommand)]
+pub enum Command {
+    /// Show system, users, services and packages (no network needed)
+    Inventory {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Look up the CVEs affecting installed packages
+    Scan(Scan),
+}
+
+#[derive(Args)]
+pub struct Scan {
+    #[command(flatten)]
+    pub filter: Filter,
+    /// Scan a saved `inventory --json` file instead of this host, "-" for stdin
+    #[arg(long, value_name = "FILE")]
+    pub inventory: Option<PathBuf>,
+    #[arg(long)]
+    pub json: bool,
+    /// Rows to print, 0 for all
+    #[arg(long, default_value_t = 50)]
+    pub limit: usize,
+    /// Exit with code 1 when a finding matches the filters
+    #[arg(long)]
+    pub exit_code: bool,
+}
