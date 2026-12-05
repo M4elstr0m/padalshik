@@ -1,5 +1,24 @@
 # State (newest first)
 
+## 2026-12-05: public exploits, exposure age, agentless windows
+
+Done: pocindex.io exploit links (one per CVE, most starred, polite rate),
+exposure age and oldest-open header line, `--host winrm://` and `winrm+http://`.
+
+Verified against real VMs (`dockur/windows` in Docker, KVM):
+- Windows 11 (build 26100.1742): inventory and scan over `winrm+http`, 5 apps
+  identified, 5691-5694 findings, 46 KEV, Windows build comparison correct
+  (confirmed a listed fix build above the installed one). `net user` initially
+  came back empty; fixed (ADR: read its output regardless of exit code).
+- Windows Server 2008 R2: WinRM enabled and reachable, but `winrm-rs` cannot
+  parse its SOAP responses (`missing element: ShellId`). Documented as
+  unsupported, not silently wrong.
+- pocindex.io: CVE-2021-44228 and others returned the correct top repository.
+
+NOT verified: EUVD as the public exploit source was not used (pocindex only);
+a persistent winrm shell (every command opens a fresh one); winrm over real
+HTTPS with a certificate; SSH to a real (non-container) host.
+
 ## 2026-12-05: item status, flaw type, applicability
 
 Done: NVD product list, homepage identification, three item states, `TYPE` and
