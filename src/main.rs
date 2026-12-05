@@ -30,8 +30,12 @@ fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
     let screen = Screen::detect(color);
     let mut out = io::stdout().lock();
     match command {
-        Command::Inventory { json, host } => {
-            let inventory = collect(host.as_deref())?;
+        Command::Inventory {
+            json,
+            host,
+            insecure,
+        } => {
+            let inventory = collect(host.as_deref(), insecure)?;
             if json {
                 writeln!(out, "{}", serde_json::to_string_pretty(&inventory)?)?;
             } else {
@@ -55,7 +59,7 @@ fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
 fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<ExitCode> {
     let inventory = match &options.inventory {
         Some(path) => load(path)?,
-        None => collect(options.host.as_deref())?,
+        None => collect(options.host.as_deref(), options.insecure)?,
     };
     let cache = options.cache.clone().or_else(intel::default_directory);
     let mut report = intel::scan(&inventory, cache.as_deref()).map_err(|error| anyhow!(error))?;
@@ -87,9 +91,9 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
     })
 }
 
-fn collect(target: Option<&str>) -> anyhow::Result<Inventory> {
+fn collect(target: Option<&str>, insecure: bool) -> anyhow::Result<Inventory> {
     let host = match target {
-        Some(target) => Host::remote(target).map_err(|error| anyhow!(error))?,
+        Some(target) => Host::remote(target, insecure).map_err(|error| anyhow!(error))?,
         None => Host::Local,
     };
     Ok(inventory::collect(&host))
