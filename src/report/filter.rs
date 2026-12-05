@@ -1,5 +1,5 @@
 use super::severity::{Severity, is_weak};
-use crate::intel::finding::Finding;
+use crate::intel::finding::{Finding, Hidden};
 use clap::Args;
 
 #[derive(Debug, Default, Args)]
@@ -16,14 +16,13 @@ pub struct Filter {
     /// Keep only findings that have a fixed version
     #[arg(long)]
     pub fixable: bool,
-    /// Drop uncertain matches (name only, or no usable version range). Unrelated to
-    /// exploitation: use --kev or --min-epss for that
+    /// Also list uncertain matches (name only, or no usable version range)
     #[arg(long)]
-    pub strict: bool,
+    pub show_uncertain: bool,
 }
 
 impl Filter {
-    pub fn apply(&self, findings: &mut Vec<Finding>) {
+    pub fn apply(&self, findings: &mut Vec<Finding>) -> Hidden {
         let at_least = |value: Option<f64>, minimum: Option<f64>| {
             minimum.is_none_or(|minimum| value.is_some_and(|value| value >= minimum))
         };
@@ -32,7 +31,13 @@ impl Filter {
                 && at_least(f.epss, self.min_epss)
                 && (!self.kev || f.kev)
                 && (!self.fixable || f.fixed.is_some())
-                && (!self.strict || !is_weak(f))
+        });
+        let mut hidden = Hidden::default();
+        findings.retain(|f| {
+            let hide = !self.show_uncertain && is_weak(f);
+            hidden.uncertain += usize::from(hide);
+            hidden.exploited += usize::from(hide && f.kev);
+            !hide
         });
         findings.sort_by(|a, b| {
             let score = |value: Option<f64>| value.unwrap_or(-1.0);
@@ -44,6 +49,7 @@ impl Filter {
                 .then_with(|| score(b.epss).total_cmp(&score(a.epss)))
                 .then_with(|| a.cve.cmp(&b.cve))
         });
+        hidden
     }
 }
 
@@ -88,8 +94,14 @@ mod tests {
             finding("medium", Some(5.0), false),
             finding("critical", Some(9.1), false),
         ];
-        Filter::default().apply(&mut findings);
+        let everything = Filter {
+            show_uncertain: true,
+            ..Filter::default()
+        };
+        everything.apply(&mut findings);
         let order: Vec<&str> = findings.iter().map(|f| f.cve.as_str()).collect();
         assert_eq!(order, ["critical", "medium", "none", "weak"]);
+        let hidden = Filter::default().apply(&mut findings);
+        assert_eq!((hidden.uncertain, findings.len()), (1, 3));
     }
 }

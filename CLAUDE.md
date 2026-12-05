@@ -75,7 +75,8 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - Git does not store the read-only mode of `INITIAL_PROMPT.md`. The hook protects it.
 - Unsupported systems must exit 2 and say nothing was checked.
 - The CVE database lives on the user's machine only. Remote scans must not write.
-- Print everything by default. Never hide results behind a magic value.
+- Uncertain matches are hidden by default but always counted in the header.
+  Print every confirmed result. Never hide results behind a magic value.
 - Vendor data is often free text and per branch (NVIDIA). A silently skipped record
   is a false "safe": test new formats against real records.
 - Compare Arch tracker results with `arch-audit` after touching `arch.rs`.

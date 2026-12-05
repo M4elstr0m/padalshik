@@ -26,7 +26,8 @@ Code: `src/intel/nvd/`.
 | `name?` | product name only, may be an unrelated product |
 | `all-ver?` | the record gives no usable version bounds |
 
-`--strict` drops the last two.
+The last two are hidden by default. The header counts them, including KEV ones.
+`--show-uncertain` lists them.
 
 ## Known false positives and misses
 

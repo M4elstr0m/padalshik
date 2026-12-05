@@ -59,7 +59,7 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
     let cache = options.cache.clone().or_else(intel::default_directory);
     let mut report = intel::scan(&inventory, cache.as_deref()).map_err(|error| anyhow!(error))?;
     let total = report.findings.len();
-    options.filter.apply(&mut report.findings);
+    report.hidden = options.filter.apply(&mut report.findings);
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
     } else {
