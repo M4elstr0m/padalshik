@@ -1,5 +1,5 @@
 use serde_json::Value;
-use std::{sync::Mutex, thread, time::Duration};
+use std::{io::Read, sync::Mutex, thread, time::Duration};
 use ureq::Agent;
 
 const ATTEMPTS: u32 = 3;
@@ -24,6 +24,26 @@ impl Http {
 
     pub fn find(&self, url: &str) -> Option<Value> {
         read(self.0.get(url).call().ok()?).ok()
+    }
+
+    /// Fetches up to `max_bytes` of a page's body. `None` means the server said
+    /// the page does not exist (404); other failures are returned as `Err`.
+    pub fn head_text(&self, url: &str, max_bytes: u64) -> Result<Option<String>, String> {
+        let range = format!("bytes=0-{}", max_bytes.saturating_sub(1));
+        match self.0.get(url).header("Range", &range).call() {
+            Ok(mut response) => {
+                let mut body = Vec::new();
+                let read = response
+                    .body_mut()
+                    .as_reader()
+                    .take(max_bytes)
+                    .read_to_end(&mut body);
+                read.map_err(|error| format!("{url}: {error}"))?;
+                Ok(Some(String::from_utf8_lossy(&body).into_owned()))
+            }
+            Err(ureq::Error::StatusCode(404)) => Ok(None),
+            Err(error) => Err(format!("{url}: {error}")),
+        }
     }
 
     pub fn download(&self, url: &str) -> Result<impl std::io::Read, String> {

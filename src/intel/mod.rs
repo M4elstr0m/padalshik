@@ -1,3 +1,4 @@
+pub mod age;
 mod applicability;
 mod arch;
 mod classify;
@@ -13,6 +14,7 @@ mod http;
 mod language;
 mod nvd;
 mod osv;
+pub mod poc;
 mod record;
 mod upstream;
 mod vercmp;
@@ -48,6 +50,7 @@ pub fn scan(inventory: &Inventory, cache: Option<&Path>) -> Result<Report, Strin
     exposure::annotate(inventory, &mut report.findings);
     classify::annotate(&mut report.findings);
     applicability::annotate(inventory, &mut report.findings);
+    poc::annotate(&http, &mut report);
     Ok(report)
 }
 

@@ -16,6 +16,8 @@ pub struct Item {
 pub struct Cve {
     pub id: String,
     #[serde(default)]
+    pub published: String,
+    #[serde(default)]
     pub vuln_status: String,
     #[serde(default)]
     pub descriptions: Vec<Description>,

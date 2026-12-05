@@ -18,9 +18,12 @@ pub enum Command {
     Inventory {
         #[arg(long)]
         json: bool,
-        /// Read a remote host over ssh, writing nothing there
-        #[arg(long, value_name = "USER@HOST")]
+        /// Read a remote host: ssh (default), winrm://, or winrm+http://
+        #[arg(long, value_name = "[SCHEME://]USER@HOST")]
         host: Option<String>,
+        /// Accept the remote host's TLS certificate unverified (winrm only)
+        #[arg(long)]
+        insecure: bool,
     },
     /// Look up the CVEs affecting installed packages
     Scan(Scan),
@@ -39,8 +42,15 @@ pub struct Scan {
     #[arg(long, value_name = "FILE")]
     pub inventory: Option<PathBuf>,
     /// Scan a remote host over ssh: data stays here, nothing is written there
-    #[arg(long, value_name = "USER@HOST", conflicts_with = "inventory")]
+    #[arg(
+        long,
+        value_name = "[SCHEME://]USER@HOST",
+        conflicts_with = "inventory"
+    )]
     pub host: Option<String>,
+    /// Accept the remote host's TLS certificate unverified (winrm only)
+    #[arg(long)]
+    pub insecure: bool,
     #[arg(long)]
     pub json: bool,
     /// List the items for which no source has any record
