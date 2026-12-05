@@ -9,6 +9,12 @@ Code: `src/intel/nvd/`.
 3. `version.rs`: strip epoch, package release and VCS suffixes, then compare.
 4. `matching.rs`: apply ranges. Ranged data beats rangeless data for the same CVE.
 
+## Identification, type, applicability
+
+See ADR 0011. Code: `identity.rs`, `classify.rs`, `applicability.rs`,
+`coverage.rs`. After changing a rule-out, read every ruled out finding by hand
+(`--show-ruled-out`).
+
 ## Platforms and vendor text
 
 - `platform.rs` picks the database file (ADR 0008).
