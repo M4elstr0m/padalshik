@@ -1,4 +1,4 @@
-use super::{linux_packages, run::command};
+use super::{apps, linux_packages, run::command};
 use crate::model::{Inventory, Os, User};
 use std::fs;
 
@@ -13,6 +13,7 @@ pub fn collect(inventory: &mut Inventory) {
         .map(|text| text.trim().to_owned())
         .unwrap_or_default();
     linux_packages::collect(&mut inventory.packages, &mut inventory.warnings);
+    apps::collect(&mut inventory.packages, &mut inventory.warnings);
     match fs::read_to_string("/etc/passwd") {
         Ok(passwd) => {
             let groups = fs::read_to_string("/etc/group").unwrap_or_default();

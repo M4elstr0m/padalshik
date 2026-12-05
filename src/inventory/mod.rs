@@ -1,3 +1,6 @@
+mod apps;
+mod language;
+mod language_roots;
 mod linux;
 mod linux_packages;
 mod macos;
@@ -16,6 +19,7 @@ pub fn collect() -> Inventory {
             .warnings
             .push(format!("no collector for operating system '{other}'")),
     }
+    language::collect(&mut inventory.packages, &mut inventory.warnings);
     inventory.os.arch = std::env::consts::ARCH.to_owned();
     inventory
 }
