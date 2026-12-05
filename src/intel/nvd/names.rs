@@ -1,7 +1,7 @@
 use crate::model::{Package, PackageKind};
 
 const SUFFIXES: [&str; 5] = ["-bin", "-git", "-appimage", "-stable", "-debug"];
-const ALIASES: [(&str, &str, &str); 19] = [
+const ALIASES: [(&str, &str, &str); 21] = [
     ("firefox", "firefox", "mozilla"),
     ("thunderbird", "thunderbird", "mozilla"),
     ("linux", "linux_kernel", "linux"),
@@ -11,6 +11,8 @@ const ALIASES: [(&str, &str, &str); 19] = [
     ("linux-cachyos", "linux_kernel", "linux"),
     ("nodejs", "node.js", "nodejs"),
     ("vscodium", "visual_studio_code", "microsoft"),
+    ("nvidia-utils", "gpu_display_driver", "nvidia"),
+    ("nvidia_graphics_driver", "gpu_display_driver", "nvidia"),
     ("openssh", "openssh", "openbsd"),
     ("code", "visual_studio_code", "microsoft"),
     ("google-chrome", "chrome", "google"),
