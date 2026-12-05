@@ -25,11 +25,11 @@ pub fn print(out: &mut impl Write, screen: Screen, findings: &[Finding]) -> io::
 /// about findings whose exposure is unknown. Reused by `live.rs`.
 pub fn lines(findings: &[Finding]) -> Vec<Vec<Span<'static>>> {
     let views: [View; 3] = [
-        ("Known exploited in real attacks", |f| f.kev),
-        ("Remote, no authentication needed", |f| {
+        ("Known exploited (KEV)", |f| f.kev),
+        ("Remote, unauthenticated", |f| {
             f.exposure == Exposure::Network && Reach::of(f.vector.as_deref()) == Reach::Remote
         }),
-        ("Local, high severity, already running", |f| {
+        ("Local, High/Critical severity, running", |f| {
             matches!(f.exposure, Exposure::Network | Exposure::Running)
                 && Reach::of(f.vector.as_deref()) == Reach::Local
                 && f.cvss.is_some_and(|score| score >= 7.0)
@@ -56,7 +56,11 @@ pub fn lines(findings: &[Finding]) -> Vec<Vec<Span<'static>>> {
                 count.light_red().bold()
             },
             format!("  in {} packages  ", packages.len()).dark_gray(),
-            examples.join(", ").into(),
+            if examples.is_empty() {
+                String::new().into()
+            } else {
+                format!("({})", examples.join(", ")).into()
+            },
         ]);
     }
     let unknown = findings
