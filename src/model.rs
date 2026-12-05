@@ -29,6 +29,13 @@ pub enum PackageKind {
     Brew,
     MacApp,
     WindowsApp,
+    Aur,
+    Flatpak,
+    Snap,
+    Pypi,
+    Npm,
+    Cargo,
+    OperatingSystem,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -38,6 +45,8 @@ pub struct Package {
     pub version: String,
     pub source_name: String,
     pub source_version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vendor: Option<String>,
 }
 
 impl Package {
@@ -48,6 +57,7 @@ impl Package {
             version: version.to_owned(),
             source_name: name.to_owned(),
             source_version: version.to_owned(),
+            vendor: None,
         }
     }
 }
