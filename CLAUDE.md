@@ -90,6 +90,10 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - "Read-only" must be proven: `docker diff` around a scan. `nix-store` writes SQLite
   side files unless the store is opened read-only.
 - EUVD blocks bursts. Never query it in parallel.
+- A changed `cves.tsv`/`products-*.tsv` column layout needs a `SCHEMA_VERSION`
+  bump (`nvd/store.rs`). Without it, an old cache silently enriches nothing
+  (fixed-arity destructuring in `details.rs` fails on every line) instead of
+  telling the user to run `update`.
 - `pocindex.io` blocks bursts too and is asked slowly, capped per scan.
 - A winrm-rs `Shell` borrows its `WinrmClient`: opening a new shell per command
   avoids that lifetime, at the cost of one extra round trip each.

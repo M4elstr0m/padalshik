@@ -8,6 +8,11 @@ use std::{
 };
 
 pub const CVES: &str = "cves.tsv";
+pub const VERSION_FILE: &str = "schema-version";
+/// Bump whenever the `cves.tsv` or `products-*.tsv` column layout changes, so a
+/// cache built by an older binary is refused instead of silently enriching
+/// nothing (every row then fails the fixed-arity destructuring in `details.rs`).
+pub const SCHEMA_VERSION: &str = "2";
 const FEEDS: &str = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0";
 const FIRST_YEAR: u16 = 2002;
 
@@ -22,9 +27,21 @@ pub fn default_directory() -> Option<PathBuf> {
     })
 }
 
+/// `Err` names what is missing or stale; callers fold it into the same
+/// "run `cve-finder update`" message used for a missing cache directory.
+pub fn check_schema(directory: &Path) -> io::Result<()> {
+    let found = fs::read_to_string(directory.join(VERSION_FILE)).unwrap_or_default();
+    if found.trim() == SCHEMA_VERSION {
+        return Ok(());
+    }
+    let message = "cache format is out of date (its own data, not the host's)";
+    Err(io::Error::new(io::ErrorKind::InvalidData, message))
+}
+
 pub fn update(http: &Http, directory: &Path, progress: impl Fn(u16)) -> Result<(), String> {
     let fail = |error: io::Error| format!("{}: {error}", directory.display());
     fs::create_dir_all(directory).map_err(fail)?;
+    let _ = fs::remove_file(directory.join(VERSION_FILE));
     let create = |name: &str| File::create(directory.join(name).with_extension("tmp"));
     let mut products = Vec::new();
     for platform in Platform::STORED {
@@ -55,6 +72,7 @@ pub fn update(http: &Http, directory: &Path, progress: impl Fn(u16)) -> Result<(
         let finished = directory.join(name);
         fs::rename(finished.with_extension("tmp"), &finished).map_err(fail)?;
     }
+    fs::write(directory.join(VERSION_FILE), SCHEMA_VERSION).map_err(fail)?;
     Ok(())
 }
 

@@ -20,6 +20,7 @@ pub struct Outcome {
 }
 
 pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Outcome> {
+    store::check_schema(directory)?;
     let windows = packages
         .iter()
         .any(|p| p.kind == PackageKind::OperatingSystem && p.name == "windows");
