@@ -26,6 +26,7 @@ const HEADER: [&str; 10] = [
 const WIDTHS: [u16; 9] = [10, 18, 4, 5, 3, 7, 9, 5, 8];
 const SIZED_TO_CONTENT: [usize; 3] = [5, 6, 7];
 const WIDEST: usize = 28;
+const NARROWEST_WITH_SUMMARY: u16 = 140;
 
 pub fn findings(
     out: &mut impl Write,
@@ -55,8 +56,20 @@ pub fn findings(
         writeln!(out)?;
         screen.line(out, vec![format!("\u{25b6} {title}").cyan().bold()])?;
         let lines: Vec<Line> = rows.into_iter().map(line).collect();
-        let widths = widths(&lines);
-        table(out, screen, &HEADER, &widths, &lines)?;
+        let mut widths = widths(&lines);
+        let mut columns = HEADER.len();
+        if screen.width < NARROWEST_WITH_SUMMARY {
+            columns -= 1;
+            widths.truncate(columns);
+        }
+        let lines: Vec<Line> = lines
+            .into_iter()
+            .map(|mut line| {
+                line.cells.truncate(columns);
+                line
+            })
+            .collect();
+        table(out, screen, &HEADER[..columns], &widths, &lines)?;
     }
     if take < shown {
         writeln!(out, "... {} more hidden by --limit", shown - take)?;
