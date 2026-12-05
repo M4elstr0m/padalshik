@@ -1,5 +1,24 @@
 # State (newest first)
 
+## 2026-12-05: NVD and EUVD first, exposure, new findings, NixOS
+
+Done: ADR 0009 and 0010, patched marking, exposure and reach, `--new`, Nix inventory,
+EUVD, third party packages no longer count as checked without a match.
+
+Verified: Debian 12 over real ssh (188 shown, 75 patched, 32 not checked);
+`nixos/nix` through a stand-in (36 shown, 61 not checked, no filesystem change);
+this Arch derivative (1077 of 1980 items not checked).
+
+NOT verified: EUVD product search results (blocked with 403 during testing, only its
+parser is unit tested); a real NixOS system; real ssh to Nix; Windows, macOS.
+
+Open, most serious first:
+1. Too many unchecked items: NVD product names need a proper mapping (CPE dictionary
+   or package homepages).
+2. NVD name matches can be wrong (`gnupg2` reported for a libksba CVE).
+3. Vendor conditions are ignored (openssh CVE naming musl without PAM).
+4. No tests for `complement.rs`.
+
 ## 2026-12-05: strict default, fix markers, critical review
 
 Done: uncertain matches hidden unless `--show-uncertain`; `FIX` o/x column;
