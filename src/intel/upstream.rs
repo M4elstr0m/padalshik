@@ -2,7 +2,10 @@ use super::{
     finding::{Finding, Reason, Report, Unmatched},
     nvd,
 };
-use crate::model::{Os, Package};
+use crate::{
+    model::{Os, Package},
+    progress::Progress,
+};
 use std::{collections::HashSet, path::Path};
 
 pub fn scan(
@@ -11,15 +14,19 @@ pub fn scan(
     cache: Option<&Path>,
     advisories: &[Finding],
     report: &mut Report,
+    progress: &Progress,
 ) {
     let platform = match os.id.as_str() {
         "windows" => "windows",
         "macos" => "macos",
         _ => "linux",
     };
+    progress.stage("matching against the local NVD database");
     let outcome = cache
         .ok_or_else(|| "no cache directory".to_owned())
-        .and_then(|dir| nvd::scan(dir, platform, packages).map_err(|error| error.to_string()));
+        .and_then(|dir| {
+            nvd::scan(dir, platform, packages, progress).map_err(|error| error.to_string())
+        });
     let missed = match outcome {
         Ok(outcome) => {
             report.findings.extend(outcome.findings);

@@ -5,6 +5,7 @@ use super::{
 use crate::{
     intel::finding::{Finding, Reason, Unmatched},
     model::{Package, PackageKind},
+    progress::Progress,
 };
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -19,7 +20,12 @@ pub struct Outcome {
     pub unmatched: Vec<Unmatched>,
 }
 
-pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Outcome> {
+pub fn scan(
+    directory: &Path,
+    os: &str,
+    packages: &[&Package],
+    progress: &Progress,
+) -> io::Result<Outcome> {
     store::check_schema(directory)?;
     let windows = packages
         .iter()
@@ -44,7 +50,9 @@ pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Out
     })?;
     let mut found = BTreeMap::new();
     let mut unmatched = Vec::new();
+    progress.phase("checking installed software against NVD", packages.len());
     for package in packages {
+        progress.step();
         let known = if windows && package.kind == PackageKind::OperatingSystem {
             super::windows_os::match_build(&index, package, &mut found)
                 .then_some(())

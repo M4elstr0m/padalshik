@@ -3,6 +3,7 @@ use super::{
     http::Http,
     nvd::compare_versions,
 };
+use crate::progress::Progress;
 use serde_json::Value;
 use std::{cmp::Ordering, thread, time::Duration};
 
@@ -10,7 +11,7 @@ const SEARCH: &str = "https://euvdservices.enisa.europa.eu/api/search?size=100&p
 const MOST_LOOKUPS: usize = 40;
 const PAUSE: Duration = Duration::from_millis(500);
 
-pub fn second_opinion(http: &Http, report: &mut Report) {
+pub fn second_opinion(http: &Http, report: &mut Report, progress: &Progress) {
     let items: Vec<(String, String)> = report
         .unmatched
         .iter()
@@ -18,8 +19,11 @@ pub fn second_opinion(http: &Http, report: &mut Report) {
         .map(|(name, version)| (name.to_owned(), version.to_owned()))
         .collect();
     let total = items.len();
+    let asked_at_most = total.min(MOST_LOOKUPS);
+    progress.phase("asking EUVD about unmatched items", asked_at_most);
     let mut asked = 0;
     for (name, version) in items.into_iter().take(MOST_LOOKUPS) {
+        progress.step();
         let plain = |c: char| c.is_ascii_alphanumeric() || "-_.".contains(c);
         if !name.chars().all(plain) {
             continue;
