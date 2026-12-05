@@ -32,7 +32,9 @@ pub fn collect(host: &Host, inventory: &mut Inventory) {
         .filter_map(|line| line.strip_prefix("SERVICE_NAME:"))
         .map(|name| name.trim().to_owned())
         .collect();
-    inventory.users = parse_net_user(&read("net", &["user"]));
+    // `net user` often exits 1 ("completed with one or more errors") even when
+    // it printed the full user table, so its output is read regardless of that.
+    inventory.users = parse_net_user(&host.output("net", &["user"]));
 }
 
 fn parse_ver(text: &str) -> String {
