@@ -1,64 +1,91 @@
+use super::ansi;
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Rect},
-    style::{Color, Modifier, Style},
+    style::Style,
+    text::Span,
     widgets::{Cell, Row, Table, Widget},
 };
 use std::io::{self, IsTerminal, Write};
 
 const CHUNK: usize = 500;
+const DEFAULT_WIDTH: u16 = 140;
+
+#[derive(Debug, Clone, Copy, Default, clap::ValueEnum)]
+pub enum ColorChoice {
+    #[default]
+    Auto,
+    Always,
+    Never,
+}
+
+#[derive(Clone, Copy)]
+pub struct Screen {
+    pub width: u16,
+    pub color: bool,
+}
+
+impl Screen {
+    pub fn detect(choice: ColorChoice) -> Self {
+        let columns = || std::env::var("COLUMNS").ok()?.parse().ok();
+        let width = terminal_size::terminal_size()
+            .map(|(width, _)| width.0)
+            .or_else(columns)
+            .unwrap_or(DEFAULT_WIDTH);
+        let color = match choice {
+            ColorChoice::Always => true,
+            ColorChoice::Never => false,
+            ColorChoice::Auto => {
+                !cfg!(windows)
+                    && std::env::var_os("NO_COLOR").is_none()
+                    && io::stdout().is_terminal()
+            }
+        };
+        Self { width, color }
+    }
+
+    pub fn widget(self, out: &mut impl Write, widget: impl Widget, height: u16) -> io::Result<()> {
+        let area = Rect::new(0, 0, self.width, height);
+        let mut buffer = Buffer::empty(area);
+        widget.render(area, &mut buffer);
+        ansi::write(out, &buffer, self.color)
+    }
+
+    pub fn line(self, out: &mut impl Write, spans: Vec<Span>) -> io::Result<()> {
+        self.widget(out, ratatui::text::Line::from(spans), 1)
+    }
+}
 
 pub struct Line {
-    pub cells: Vec<String>,
-    pub color: Option<Color>,
+    pub cells: Vec<(String, Style)>,
 }
 
 pub fn table(
     out: &mut impl Write,
+    screen: Screen,
     header: &[&str],
     widths: &[Constraint],
     lines: &[Line],
 ) -> io::Result<()> {
-    let width = terminal_size::terminal_size().map_or(140, |(width, _)| width.0);
-    let color =
-        !cfg!(windows) && std::env::var_os("NO_COLOR").is_none() && io::stdout().is_terminal();
-    let bold = Style::new().add_modifier(Modifier::BOLD);
+    let bold = Style::new().bold().underlined();
     let mut titles = Some(Row::new(header.iter().copied()).style(bold));
     for chunk in lines.chunks(CHUNK) {
-        let rows = chunk
-            .iter()
-            .map(|line| Row::new(line.cells.iter().map(|cell| Cell::from(printable(cell)))));
+        let rows = chunk.iter().map(|line| {
+            let cells = line.cells.iter();
+            Row::new(cells.map(|(text, style)| Cell::from(printable(text)).style(*style)))
+        });
         let mut table = Table::new(rows, widths.iter().copied());
         let top = u16::from(titles.is_some());
         if let Some(titles) = titles.take() {
             table = table.header(titles);
         }
-        let area = Rect::new(0, 0, width, chunk.len() as u16 + top);
-        let mut buffer = Buffer::empty(area);
-        table.render(area, &mut buffer);
-        for y in 0..area.height {
-            let text: String = (0..area.width).map(|x| buffer[(x, y)].symbol()).collect();
-            let line = y.checked_sub(top).and_then(|i| chunk.get(usize::from(i)));
-            match line.and_then(|line| line.color).filter(|_| color) {
-                Some(tint) => writeln!(out, "{}{}\x1b[0m", ansi(tint), text.trim_end())?,
-                None => writeln!(out, "{}", text.trim_end())?,
-            }
-        }
+        screen.widget(out, table, chunk.len() as u16 + top)?;
     }
     Ok(())
 }
 
 pub fn printable(text: &str) -> String {
     text.chars().filter(|c| !c.is_control()).collect()
-}
-
-fn ansi(color: Color) -> &'static str {
-    match color {
-        Color::Red => "\x1b[31m",
-        Color::Magenta => "\x1b[35m",
-        Color::Yellow => "\x1b[33m",
-        _ => "",
-    }
 }
 
 #[cfg(test)]
