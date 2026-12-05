@@ -16,3 +16,4 @@ mod windows_os;
 
 pub use matching::scan;
 pub use store::{default_directory, update};
+pub use version::compare as compare_versions;
