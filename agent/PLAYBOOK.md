@@ -17,6 +17,7 @@
 - No remote yet. A "PR" is the branch, merged locally with `git merge --no-ff`.
 - Once a remote exists, open real PRs against `dev`.
 - Never skip hooks with `--no-verify`.
+- Chain checks with `&&` and no pipe: `clippy | head` hides a failure.
 
 ## Docs
 
