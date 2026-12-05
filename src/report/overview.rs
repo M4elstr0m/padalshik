@@ -33,7 +33,7 @@ pub fn header(
             "Software  ".dark_gray(),
             format!("{} checked", report.checked_packages).green(),
             "  ".into(),
-            format!("{} tracker only", report.tracker_only.len()).yellow(),
+            format!("{} distribution data only", report.tracker_only.len()).yellow(),
             "  ".into(),
             format!("{} NOT checked", report.unmatched.len()).light_red(),
         ]),
@@ -57,6 +57,21 @@ pub fn header(
             report.hidden.uncertain, report.hidden.exploited
         );
         lines.push(Line::from(vec!["Hidden    ".dark_gray(), note.yellow()]));
+    }
+    if report.hidden.patched > 0 {
+        let note = format!(
+            "{} patched by the distribution, see --show-patched",
+            report.hidden.patched
+        );
+        lines.push(Line::from(vec!["Patched   ".dark_gray(), note.green()]));
+    }
+    let new = report.findings.iter().filter(|f| f.new).count();
+    if new > 0 {
+        let note = format!("{new} findings since the previous scan");
+        lines.push(Line::from(vec![
+            "New       ".dark_gray(),
+            note.light_red().bold(),
+        ]));
     }
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
