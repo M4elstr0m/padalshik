@@ -1,5 +1,9 @@
+mod applicability;
 mod arch;
+mod classify;
+mod classify_tables;
 mod complement;
+mod coverage;
 mod ecosystem;
 mod enrich;
 mod euvd;
@@ -39,10 +43,11 @@ pub fn scan(inventory: &Inventory, cache: Option<&Path>) -> Result<Report, Strin
     report.findings.extend(from_language);
     euvd::second_opinion(&http, &mut report);
     dedup(&mut report.findings);
-    report.checked_packages =
-        inventory.packages.len() - report.unmatched.len() - report.tracker_only.len();
+    coverage::settle(inventory, &mut report);
     enrich::enrich(&http, &mut report.findings, &mut report.warnings);
     exposure::annotate(inventory, &mut report.findings);
+    classify::annotate(&mut report.findings);
+    applicability::annotate(inventory, &mut report.findings);
     Ok(report)
 }
 
@@ -52,5 +57,7 @@ fn dedup(findings: &mut Vec<finding::Finding>) {
 }
 
 pub fn update(directory: &Path, progress: impl Fn(u16)) -> Result<(), String> {
-    nvd::update(&Http::new(), directory, progress)
+    let http = Http::new();
+    nvd::update(&http, directory, progress)?;
+    nvd::update_dictionary(&http, directory)
 }
