@@ -64,7 +64,6 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
         None => collect(options.host.as_deref(), options.insecure)?,
     };
     let cache = options.cache.clone().or_else(intel::default_directory);
-    let live = screen.interactive && !options.json;
     let scanned = report::busy::run(screen, |progress: &Progress| {
         intel::scan(&inventory, cache.as_deref(), progress)
     });
@@ -82,8 +81,6 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
     report.hidden = options.filter.apply(&mut report.findings);
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
-    } else if live {
-        report::live::show(screen, &report, total, options.limit)?;
     } else {
         report::findings(out, screen, &report, total, options.limit)?;
         if options.show_unrecorded {
