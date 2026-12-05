@@ -1,0 +1,18 @@
+#!/bin/sh
+fail() { echo "pre-commit: $1" >&2; exit 1; }
+
+if git rev-parse -q --verify HEAD >/dev/null &&
+   ! git diff --cached --quiet HEAD -- INITIAL_PROMPT.md; then
+    fail "INITIAL_PROMPT.md is immutable"
+fi
+
+for file in $(git diff --cached --name-only --diff-filter=ACMR -- '*.md'); do
+    lines=$(git show ":$file" | wc -l)
+    [ "$lines" -le 250 ] || fail "$file has $lines lines (max 250)"
+done
+
+git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 0
+
+changed=$(git diff --cached --numstat --diff-filter=d -- . ':(exclude)Cargo.lock' |
+    awk '{ total += $1 + $2 } END { print total + 0 }')
+[ "$changed" -le 120 ] || fail "$changed changed lines (max 120), split the commit"
