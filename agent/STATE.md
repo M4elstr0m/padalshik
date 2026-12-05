@@ -1,5 +1,18 @@
 # State (newest first)
 
+## 2026-12-05: fixed a silent stale-cache bug, re-verified windows 11
+
+Found while re-testing: a cache built before the `published` column (ADR 0012)
+made every NVD-sourced finding enrich to null/empty (cvss, vector, weaknesses,
+summary, known_since) with no warning, because `details.rs` reads a fixed
+field count. Fixed with a cache `schema-version` file (ADR 0013); a mismatch
+now fails like a missing cache, with the existing "run `update`" warning.
+
+Re-verified Windows 11 after the fix, real data this time: 4 identified, 1 no
+record, 5691 shown findings, 46 KEV, CVSS and kind populated for nearly all
+(`unknown` kind down to 860 of 5691). 3 Firefox CVEs correctly ruled out
+("only affects android"). Oldest open: 1444 days (a Firefox CVE).
+
 ## 2026-12-05: public exploits, exposure age, agentless windows
 
 Done: pocindex.io exploit links (one per CVE, most starred, polite rate),
