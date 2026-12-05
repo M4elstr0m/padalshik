@@ -13,7 +13,10 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
 
 - CLI only. Ratatui renders output. No screen loop, no interactivity.
 - Cross-platform: Windows (old to new), macOS, major Linux distros, Raspberry Pi.
-- Read-only on the audited host. No exploitation features.
+- Read-only on the audited host, always. Never offensive: no exploitation, no probing.
+  The only files written are the tool's own cache, by `update`.
+- Check ALL software, not only the distribution's: AUR, Windows and macOS applications,
+  Flatpak, Snap, language packages. Every CVE on the system counts.
 - Never report an unchecked component as safe. Show what was not covered.
 - Every `.md` file is at most 250 lines. README stays bare.
 - Never edit `INITIAL_PROMPT.md`.
@@ -36,6 +39,10 @@ cargo run --release -- scan
 ```
 
 ```bash
+cargo run --release -- update
+```
+
+```bash
 cargo run --release -- inventory --json
 ```
 
@@ -46,7 +53,8 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - `src/` code. `src/inventory/` reads the host, `src/intel/` queries CVE sources,
   `src/report/` filters and prints.
 - `agent/` working notes: [PLAYBOOK](agent/PLAYBOOK.md), [STATE](agent/STATE.md),
-  [QUESTIONS](agent/QUESTIONS.md), [TESTING](agent/TESTING.md), [SOURCES](agent/SOURCES.md).
+  [QUESTIONS](agent/QUESTIONS.md), [TESTING](agent/TESTING.md), [SOURCES](agent/SOURCES.md),
+  [MATCHING](agent/MATCHING.md).
 - `docs/adr/` decisions.
 - `.githooks/` enforces commit size, message format, `.md` length, prompt immutability.
 

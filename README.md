@@ -19,5 +19,9 @@ cargo build --release
 ```
 
 ```bash
+cargo run --release -- update
+```
+
+```bash
 cargo run --release -- scan --help
 ```

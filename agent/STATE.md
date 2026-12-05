@@ -1,5 +1,23 @@
 # State (newest first)
 
+## 2026-12-05: third party software coverage
+
+Done: AUR, Flatpak, Snap, PyPI, npm, cargo inventory; `update` with a local NVD index;
+match labels, `--strict`, list of unchecked items.
+
+Verified on one Arch derivative: 1980 items, 1949 checked, 31 listed as unchecked
+(mostly AUR names absent from NVD), 409 findings. `update` and `scan` ran end to end.
+
+NOT verified:
+- Accuracy of the findings. Only a few were spot checked. `gd` and `gpm` matches are
+  probably unrelated products.
+- Windows, macOS, Snap collectors and Windows build matching: fixtures only or never run.
+- Memory use of `update` on small hosts such as a Raspberry Pi.
+
+Gaps: findings do not show where a language package is installed; other users' unreadable
+homes are skipped with a warning; several commits in `feat/nvd-matching` do not compile
+alone (the branch head does).
+
 ## 2026-12-05: first working version on `dev`
 
 Done: documentation system, git hooks, inventory (Linux, macOS, Windows), CVE scan
