@@ -105,7 +105,7 @@ fn match_package(index: &Index, package: &Package, found: &mut Found) -> Result<
                 installed: package.version.clone(),
                 advisory: format!("NVD {}", candidate.product),
                 confidence,
-                all_versions: entry.is_unbounded(),
+                all_versions: entry.lacks_usable_bounds(&installed),
                 ..Finding::default()
             });
             finding.fixed = finding.fixed.take().or_else(|| entry.fixed());

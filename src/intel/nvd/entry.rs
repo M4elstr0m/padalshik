@@ -40,9 +40,16 @@ impl Entry {
         self.to.clone().filter(|_| !self.through)
     }
 
-    pub fn is_unbounded(&self) -> bool {
-        self.exact.is_none() && self.from.is_none() && self.to.is_none()
+    pub fn lacks_usable_bounds(&self, version: &str) -> bool {
+        let unbounded = self.exact.is_none() && self.from.is_none() && self.to.is_none();
+        let dated_end = self.to.as_deref().is_some_and(is_date);
+        unbounded || (dated_end && !is_date(version))
     }
+}
+
+fn is_date(version: &str) -> bool {
+    let major: String = version.chars().take_while(char::is_ascii_digit).collect();
+    major.len() >= 4 && (major.starts_with("19") || major.starts_with("20"))
 }
 
 #[cfg(test)]
@@ -58,5 +65,10 @@ mod tests {
         };
         assert!(entry.affects("2.0") && entry.affects("2.4.9"));
         assert!(!entry.affects("2.5") && !entry.affects("1.9"));
+        let dated = Entry {
+            to: Some("2025-01-13".to_owned()),
+            ..Entry::default()
+        };
+        assert!(dated.lacks_usable_bounds("9.1") && !dated.lacks_usable_bounds("2024.1"));
     }
 }
