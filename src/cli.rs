@@ -34,9 +34,9 @@ pub struct Scan {
     pub inventory: Option<PathBuf>,
     #[arg(long)]
     pub json: bool,
-    /// Rows to print, 0 for all
-    #[arg(long, default_value_t = 50)]
-    pub limit: usize,
+    /// Print only the first N findings (default: all of them)
+    #[arg(long, value_name = "N")]
+    pub limit: Option<usize>,
     /// Exit with code 1 when a finding matches the filters
     #[arg(long)]
     pub exit_code: bool,
