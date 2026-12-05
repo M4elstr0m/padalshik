@@ -1,0 +1,99 @@
+use super::run::command;
+use crate::model::{Package, PackageKind};
+use std::{fs, path::Path};
+
+const DPKG_FORMAT: &str =
+    "${db:Status-Abbrev}\t${Package}\t${Version}\t${source:Package}\t${source:Version}\n";
+const RPM_FORMAT: &str = "%{NAME}\t%{EPOCHNUM}:%{VERSION}-%{RELEASE}\n";
+
+pub fn collect(packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
+    let mut add = |found: Result<Vec<Package>, String>| match found {
+        Ok(mut list) => packages.append(&mut list),
+        Err(error) => warnings.push(error),
+    };
+    if Path::new("/var/lib/dpkg/status").exists() {
+        add(command("dpkg-query", &["-W", "-f", DPKG_FORMAT]).map(|text| parse_dpkg(&text)));
+    }
+    if Path::new("/lib/apk/db/installed").exists() {
+        add(fs::read_to_string("/lib/apk/db/installed")
+            .map(|text| parse_apk(&text))
+            .map_err(|error| format!("apk database: {error}")));
+    }
+    if Path::new("/var/lib/pacman/local").exists() {
+        add(command("pacman", &["-Q"]).map(|text| parse_pacman(&text)));
+    }
+    if Path::new("/var/lib/rpm").exists() || Path::new("/usr/lib/sysimage/rpm").exists() {
+        add(command("rpm", &["-qa", "--qf", RPM_FORMAT]).map(|text| parse_rpm(&text)));
+    }
+}
+
+fn parse_dpkg(text: &str) -> Vec<Package> {
+    text.lines()
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split('\t').collect();
+            let [status, name, version, source, source_version] = fields[..] else {
+                return None;
+            };
+            status.starts_with("ii").then(|| Package {
+                source_name: source.to_owned(),
+                source_version: source_version.to_owned(),
+                ..Package::new(PackageKind::Dpkg, name, version)
+            })
+        })
+        .collect()
+}
+
+fn parse_apk(text: &str) -> Vec<Package> {
+    text.split("\n\n")
+        .filter_map(|block| {
+            let field = |key: &str| block.lines().find_map(|line| line.strip_prefix(key));
+            let mut package = Package::new(PackageKind::Apk, field("P:")?, field("V:")?);
+            if let Some(origin) = field("o:") {
+                package.source_name = origin.to_owned();
+            }
+            Some(package)
+        })
+        .collect()
+}
+
+fn parse_pacman(text: &str) -> Vec<Package> {
+    text.lines()
+        .filter_map(|line| line.split_once(' '))
+        .map(|(name, version)| Package::new(PackageKind::Pacman, name, version))
+        .collect()
+}
+
+fn parse_rpm(text: &str) -> Vec<Package> {
+    text.lines()
+        .filter_map(|line| line.split_once('\t'))
+        .filter(|(name, _)| *name != "gpg-pubkey")
+        .map(|(name, version)| Package::new(PackageKind::Rpm, name, version))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dpkg_keeps_installed_packages_with_their_source() {
+        let text = "ii \tlibssl3\t3.0.11-1\topenssl\t3.0.11-1\nrc \told\t1\told\t1\n";
+        let packages = parse_dpkg(text);
+        assert_eq!(packages.len(), 1);
+        assert_eq!(packages[0].source_name, "openssl");
+    }
+
+    #[test]
+    fn apk_uses_origin_as_source() {
+        let packages = parse_apk("P:libssl3\nV:3.1.0-r0\no:openssl\n\nP:musl\nV:1.2.4-r1\n");
+        assert_eq!(packages[0].source_name, "openssl");
+        assert_eq!(packages[1].source_name, "musl");
+    }
+
+    #[test]
+    fn rpm_skips_signing_keys() {
+        let packages = parse_rpm("gpg-pubkey\t0:1-1\nbash\t0:5.1.8-6.el9\n");
+        assert_eq!(packages.len(), 1);
+        assert_eq!(packages[0].version, "0:5.1.8-6.el9");
+    }
+}
