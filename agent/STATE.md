@@ -1,5 +1,21 @@
 # State (newest first)
 
+## 2026-12-05: removed the live report, made the progress bar determinate
+
+The user tried the live resizable report (below) and dropped it outright:
+"I don't want the live window redraw at all, lets just print it vanilla."
+Removed `report::live` and `report::live_draw`; `report::findings` prints
+once again, exactly as before ADR 0015 (ADR 0016).
+
+Kept and improved the scan progress view, per the same message: it was
+showing a phase name and a running "found so far" count with no sense of
+how much work was left. `Progress` gained `phase(name, total)`/`step()`;
+the NVD match loop (one step per installed package), the EUVD lookup loop
+and the public-exploit lookup loop now report a real current/total, and
+`report::busy` renders `[####----] current/total` when a phase has one.
+Phases without a counted loop (language packages, distro advisories,
+KEV/EPSS enrichment) still just show their name, as before.
+
 ## 2026-12-05: live resizable report, scan progress animation
 
 Added, by direct user request (reversing part of the original non-interactive
