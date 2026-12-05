@@ -42,9 +42,7 @@ pub fn scan(os: &Os, rest: &Rest, cache: Option<&Path>, report: &mut Report) {
             ));
             let (tracked, missed): (Vec<_>, Vec<_>) =
                 rest.packages.iter().partition(|p| covered(p.kind));
-            report
-                .tracker_only
-                .extend(tracked.into_iter().map(|p| item(p)));
+            report.tracker_only.extend(tracked.into_iter().map(item));
             report
                 .unmatched
                 .extend(missed.into_iter().map(|p| Unmatched {
