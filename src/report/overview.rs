@@ -21,6 +21,18 @@ pub fn header(
     report: &Report,
     total: usize,
 ) -> io::Result<()> {
+    let lines = header_lines(report, total);
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(Color::Cyan))
+        .title(" cve-finder ".cyan().bold());
+    let height = lines.len() as u16 + 2;
+    screen.widget(out, Paragraph::new(lines).block(block), height)
+}
+
+/// The header's content, without the surrounding border: reused by the
+/// static report and by the live, resizable view (`live.rs`).
+pub fn header_lines(report: &Report, total: usize) -> Vec<Line<'static>> {
     let exploited = report.findings.iter().filter(|f| f.kev).count();
     let alarm = if exploited > 0 {
         Color::Magenta
@@ -106,15 +118,20 @@ pub fn header(
             note.light_red().bold(),
         ]));
     }
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(Color::Cyan))
-        .title(" cve-finder ".cyan().bold());
-    let height = lines.len() as u16 + 2;
-    screen.widget(out, Paragraph::new(lines).block(block), height)
+    lines
 }
 
 pub fn bars(out: &mut impl Write, screen: Screen, findings: &[Finding]) -> io::Result<()> {
+    writeln!(out)?;
+    for line in bars_lines(findings) {
+        screen.line(out, line)?;
+    }
+    Ok(())
+}
+
+/// One `Vec<Span>` per row: the severity bars, then an optional note about
+/// how many uncertain matches are not shown. Reused by `live.rs`.
+pub fn bars_lines(findings: &[Finding]) -> Vec<Vec<Span<'static>>> {
     let count = |severity| {
         let matching = findings
             .iter()
@@ -127,23 +144,21 @@ pub fn bars(out: &mut impl Write, screen: Screen, findings: &[Finding]) -> io::R
         .max()
         .unwrap_or(0)
         .max(1);
-    writeln!(out)?;
-    for severity in Severity::ALL {
-        let number = count(severity);
-        let length = (number * BAR).div_ceil(largest);
-        screen.line(
-            out,
+    let mut lines: Vec<Vec<Span>> = Severity::ALL
+        .map(|severity| {
+            let number = count(severity);
+            let length = (number * BAR).div_ceil(largest);
             vec![
                 Span::styled(format!(" {:<9}", severity.label()), severity.badge()),
                 format!(" {number:>5} ").bold(),
                 Span::styled("█".repeat(length), Style::new().fg(severity.color())),
-            ],
-        )?;
-    }
+            ]
+        })
+        .into();
     let weak = findings.iter().filter(|f| is_weak(f)).count();
     if weak > 0 {
         let note = format!(" {weak} more are uncertain matches, listed last");
-        screen.line(out, vec![note.dark_gray()])?;
+        lines.push(vec![note.dark_gray()]);
     }
-    Ok(())
+    lines
 }
