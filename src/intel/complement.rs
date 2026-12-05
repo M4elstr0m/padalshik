@@ -60,7 +60,7 @@ pub fn merge(http: &Http, findings: &mut Vec<Finding>, advisories: Advisories) {
         let key = (finding.cve.clone(), finding.package.clone());
         if let Some(confirmed) = open.remove(&key) {
             finding.patch = Patch::Open;
-            finding.fixed = confirmed.fixed.or_else(|| finding.fixed.take());
+            finding.fixed = confirmed.fixed;
             finding.cvss = finding.cvss.or(confirmed.cvss);
         } else if advisories.patched.contains(&key) {
             finding.patch = Patch::Patched;
