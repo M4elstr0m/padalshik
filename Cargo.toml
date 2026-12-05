@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+flate2 = "1"
 cvss = "3"
 ratatui = { version = "0.30", default-features = false }
 serde = { version = "1", features = ["derive"] }

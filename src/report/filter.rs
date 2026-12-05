@@ -1,4 +1,4 @@
-use crate::intel::finding::Finding;
+use crate::intel::finding::{Confidence, Finding};
 use clap::Args;
 
 #[derive(Debug, Default, Args)]
@@ -15,6 +15,9 @@ pub struct Filter {
     /// Keep only findings that have a fixed version
     #[arg(long)]
     pub fixable: bool,
+    /// Drop matches based on the product name alone, or on "all versions" entries
+    #[arg(long)]
+    pub strict: bool,
 }
 
 impl Filter {
@@ -27,11 +30,13 @@ impl Filter {
                 && at_least(f.epss, self.min_epss)
                 && (!self.kev || f.kev)
                 && (!self.fixable || f.fixed.is_some())
+                && (!self.strict || (f.confidence != Confidence::NameOnly && !f.all_versions))
         });
         findings.sort_by(|a, b| {
             let score = |value: Option<f64>| value.unwrap_or(-1.0);
             b.kev
                 .cmp(&a.kev)
+                .then_with(|| a.all_versions.cmp(&b.all_versions))
                 .then_with(|| score(b.epss).total_cmp(&score(a.epss)))
                 .then_with(|| score(b.cvss).total_cmp(&score(a.cvss)))
                 .then_with(|| a.cve.cmp(&b.cve))
