@@ -23,5 +23,9 @@ cargo run --release -- update
 ```
 
 ```bash
+cargo run --release -- scan --host user@server
+```
+
+```bash
 cargo run --release -- scan --help
 ```

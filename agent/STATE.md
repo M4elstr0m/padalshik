@@ -1,5 +1,22 @@
 # State (newest first)
 
+## 2026-12-05: remote scan, platform split, accuracy fixes
+
+Done: `--host` over ssh, per platform database, vendor sentence parsing, NVIDIA
+mapping, pacman bases, unchecked reasons, full output by default.
+
+Verified on the Arch derivative:
+- Tracker findings identical to `arch-audit` (51 pairs).
+- 433 findings, 61 with CVSS 8 or more, 10 of those weak matches.
+- 895 items checked, 1058 by tracker only, 27 not checked (no NVD record).
+- Remote collection equals local through a stand-in `ssh` script.
+
+NOT verified: a real ssh connection; remote macOS or Windows; NVIDIA matching on
+Windows; the 61 high findings were not checked one by one.
+
+Known weak: stale Arch tracker entries (openssl `CVE-2022-2068` on 4.1.1);
+findings do not show install paths.
+
 ## 2026-12-05: third party software coverage
 
 Done: AUR, Flatpak, Snap, PyPI, npm, cargo inventory; `update` with a local NVD index;
