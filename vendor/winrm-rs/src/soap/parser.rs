@@ -28,7 +28,48 @@ pub struct ReceiveOutput {
 /// returns its text content. Returns [`SoapError::MissingElement`] if not found.
 #[allow(unreachable_pub)] // re-exported under the `__internal` feature for fuzz targets
 pub fn parse_shell_id(xml: &str) -> Result<String, SoapError> {
-    extract_element_text(xml, "ShellId").ok_or_else(|| SoapError::MissingElement("ShellId".into()))
+    extract_element_text(xml, "ShellId")
+        .or_else(|| extract_selector_text(xml, "ShellId"))
+        .ok_or_else(|| SoapError::MissingElement("ShellId".into()))
+}
+
+/// Extract `<...:Selector Name="NAME">VALUE</...:Selector>` (any namespace
+/// prefix, `'` or `"` quoting). Older WinRM (confirmed on Windows Server 2008
+/// R2's WinRM 2.0) answers Create Shell with a WS-Transfer `ResourceCreated`
+/// body that carries the new ShellId this way, as a WS-Management selector
+/// in `ReferenceParameters/SelectorSet`, rather than as a `<ShellId>` element
+/// under `<Shell>` the way newer WinRM does.
+fn extract_selector_text(xml: &str, name: &str) -> Option<String> {
+    for quote in ['"', '\''] {
+        let marker = format!("Name={quote}{name}{quote}");
+        let mut search_from = 0;
+        while let Some(found) = xml[search_from..].find(&marker) {
+            let after_name = search_from + found + marker.len();
+            search_from = after_name;
+            let Some(tag_end) = xml[after_name..].find('>') else {
+                continue;
+            };
+            let self_closing = xml[after_name..after_name + tag_end]
+                .trim_end()
+                .ends_with('/');
+            if self_closing {
+                continue;
+            }
+            let content_start = after_name + tag_end + 1;
+            let Some(tag_start) = xml[..after_name].rfind('<') else {
+                continue;
+            };
+            let Some(qualified_name) = xml[tag_start + 1..after_name].split_whitespace().next()
+            else {
+                continue;
+            };
+            let close_tag = format!("</{qualified_name}>");
+            if let Some(text) = text_up_to(xml, content_start, &close_tag) {
+                return Some(text);
+            }
+        }
+    }
+    None
 }
 
 /// Extract the `CommandId` from an Execute Command response body.
@@ -38,6 +79,7 @@ pub fn parse_shell_id(xml: &str) -> Result<String, SoapError> {
 #[allow(unreachable_pub)] // re-exported under the `__internal` feature for fuzz targets
 pub fn parse_command_id(xml: &str) -> Result<String, SoapError> {
     extract_element_text(xml, "CommandId")
+        .or_else(|| extract_selector_text(xml, "CommandId"))
         .ok_or_else(|| SoapError::MissingElement("CommandId".into()))
 }
 
@@ -596,6 +638,36 @@ pub(crate) fn check_relates_to(request: &str, response: &str) -> Result<(), Stri
 mod tests {
 
     use super::*;
+
+    #[test]
+    fn shell_id_falls_back_to_a_ws_management_selector() {
+        // Windows Server 2008 R2's WinRM 2.0, captured against a real host:
+        // Create Shell answers with a WS-Transfer ResourceCreated body, the
+        // ShellId given only as a SelectorSet entry, not a <ShellId> element.
+        let xml = r#"<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:a="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:x="http://schemas.xmlsoap.org/ws/2004/09/transfer" xmlns:w="http://schemas.dmtf.org/wbem/wsman/1/wsman.xsd"><s:Header><a:Action>http://schemas.xmlsoap.org/ws/2004/09/transfer/CreateResponse</a:Action></s:Header><s:Body><x:ResourceCreated><a:Address>http://172.17.0.3:5985/wsman</a:Address><a:ReferenceParameters><w:ResourceURI>http://schemas.microsoft.com/wbem/wsman/1/windows/shell/cmd</w:ResourceURI><w:SelectorSet><w:Selector Name="ShellId">56890C88-78AD-4C7E-A433-132C2EE99531</w:Selector></w:SelectorSet></a:ReferenceParameters></x:ResourceCreated></s:Body></s:Envelope>"#;
+        assert_eq!(
+            parse_shell_id(xml).unwrap(),
+            "56890C88-78AD-4C7E-A433-132C2EE99531"
+        );
+    }
+
+    #[test]
+    fn command_id_falls_back_to_a_ws_management_selector() {
+        let xml = r#"<s:Body><x:ResourceCreated><a:ReferenceParameters><w:SelectorSet><w:Selector Name='CommandId'>ABC-123</w:Selector></w:SelectorSet></a:ReferenceParameters></x:ResourceCreated></s:Body>"#;
+        assert_eq!(parse_command_id(xml).unwrap(), "ABC-123");
+    }
+
+    #[test]
+    fn selector_fallback_does_not_win_over_a_real_shell_id_element() {
+        let xml = r#"<rsp:Shell><rsp:ShellId>REAL-ID</rsp:ShellId></rsp:Shell><w:Selector Name="ShellId">WRONG</w:Selector>"#;
+        assert_eq!(parse_shell_id(xml).unwrap(), "REAL-ID");
+    }
+
+    #[test]
+    fn self_closing_selector_is_not_mistaken_for_a_value() {
+        let xml = r#"<w:Selector Name="ShellId"/><w:Selector Name="ShellId">REAL</w:Selector>"#;
+        assert_eq!(parse_shell_id(xml).unwrap(), "REAL");
+    }
 
     #[test]
     fn fault_reason_control_characters_are_neutralised() {

@@ -2179,8 +2179,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 [[package]]
 name = "winrm-rs"
 version = "2.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "026e6c42d17619208a43ce543c89f189265efa8e095a6e734a73058f4a50209b"
 dependencies = [
  "base64",
  "http",
