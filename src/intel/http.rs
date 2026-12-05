@@ -22,6 +22,10 @@ impl Http {
         retry(url, || read(self.0.get(url).call()?))
     }
 
+    pub fn find(&self, url: &str) -> Option<Value> {
+        read(self.0.get(url).call().ok()?).ok()
+    }
+
     pub fn download(&self, url: &str) -> Result<impl std::io::Read, String> {
         let request = self.0.get(url).config();
         let request = request.timeout_global(Some(DOWNLOAD_TIMEOUT)).build();
