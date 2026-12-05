@@ -31,12 +31,10 @@ pub fn choose<'a>(
         .copied()
         .filter(|vendor| vendor.trim_end_matches("_project") == candidate.product)
         .collect();
-    let chosen = if own.is_empty() && all.len() == 1 {
-        all
-    } else {
-        own
-    };
-    (!chosen.is_empty()).then_some((chosen, Confidence::NameOnly))
+    if !own.is_empty() {
+        return Some((own, Confidence::Vendor));
+    }
+    (all.len() == 1).then_some((all, Confidence::NameOnly))
 }
 
 fn squash(text: &str) -> String {
