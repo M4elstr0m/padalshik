@@ -31,7 +31,7 @@ fn match_issues(issues: &[Value], packages: &[&Package]) -> Vec<Finding> {
             };
             let vulnerable = match fixed {
                 Some(fixed) => vercmp::compare(version, fixed) == Ordering::Less,
-                None => issue["status"] == "Vulnerable",
+                None => issue["status"] == "Vulnerable" || issue["status"] == "Unknown",
             };
             if !vulnerable {
                 continue;
