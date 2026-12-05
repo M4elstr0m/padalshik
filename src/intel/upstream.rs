@@ -40,11 +40,17 @@ pub fn scan(os: &Os, rest: &Rest, cache: Option<&Path>, report: &mut Report) {
             report.warnings.push(format!(
                 "Applications NOT checked against NVD ({error}). Run `cve-finder update`"
             ));
-            let missed = rest.packages.iter().filter(|p| !covered(p.kind));
-            report.unmatched.extend(missed.map(|p| Unmatched {
-                item: item(p),
-                reason: Reason::NoDatabase,
-            }));
+            let (tracked, missed): (Vec<_>, Vec<_>) =
+                rest.packages.iter().partition(|p| covered(p.kind));
+            report
+                .tracker_only
+                .extend(tracked.into_iter().map(|p| item(p)));
+            report
+                .unmatched
+                .extend(missed.into_iter().map(|p| Unmatched {
+                    item: item(p),
+                    reason: Reason::NoDatabase,
+                }));
         }
     }
 }
