@@ -1,4 +1,4 @@
-use super::{entry::Entry, names, select::affecting, store, vendor, version};
+use super::{entry::Entry, names, platform::Platform, select::affecting, store, vendor, version};
 use crate::{intel::finding::Finding, model::Package, model::PackageKind};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -22,7 +22,8 @@ pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Out
         .flat_map(|p| names::candidates(p))
         .map(|candidate| candidate.product)
         .collect();
-    let index = load(directory, |product| {
+    let platform = Platform::of_host(os);
+    let index = load(directory, platform, |product| {
         wanted.contains(product) || (windows && product.starts_with("windows_"))
     })?;
     let mut found = BTreeMap::new();
@@ -31,7 +32,7 @@ pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Out
         let known = if windows && package.kind == PackageKind::OperatingSystem {
             super::windows_os::match_build(&index, package, &mut found)
         } else {
-            match_package(&index, os, package, &mut found)
+            match_package(&index, package, &mut found)
         };
         if !known {
             unmatched.push(format!("{} {}", package.name, package.version));
@@ -45,16 +46,18 @@ pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Out
     })
 }
 
-fn load(directory: &Path, wanted: impl Fn(&str) -> bool) -> io::Result<Index> {
+fn load(directory: &Path, platform: Platform, wanted: impl Fn(&str) -> bool) -> io::Result<Index> {
     let mut index = Index::new();
-    for line in store::lines(&directory.join(store::PRODUCTS))? {
-        let line = line?;
-        let Some((product, json)) = line.split_once('\t') else {
-            continue;
-        };
-        if wanted(product) {
-            let entry = serde_json::from_str(json)?;
-            index.entry(product.to_owned()).or_default().push(entry);
+    for file in [Platform::Any.file(), platform.file()] {
+        for line in store::lines(&directory.join(file))? {
+            let line = line?;
+            let Some((product, json)) = line.split_once('\t') else {
+                continue;
+            };
+            if wanted(product) {
+                let entry = serde_json::from_str(json)?;
+                index.entry(product.to_owned()).or_default().push(entry);
+            }
         }
     }
     Ok(index)
@@ -62,7 +65,7 @@ fn load(directory: &Path, wanted: impl Fn(&str) -> bool) -> io::Result<Index> {
 
 pub type Found = BTreeMap<(String, String, String), Finding>;
 
-fn match_package(index: &Index, os: &str, package: &Package, found: &mut Found) -> bool {
+fn match_package(index: &Index, package: &Package, found: &mut Found) -> bool {
     let released = matches!(
         package.kind,
         PackageKind::Pacman | PackageKind::Aur | PackageKind::Rpm | PackageKind::Dpkg
@@ -79,7 +82,7 @@ fn match_package(index: &Index, os: &str, package: &Package, found: &mut Found) 
         let Some((vendors, confidence)) = vendor::choose(&candidate, hint, entries) else {
             continue;
         };
-        let affecting = affecting(entries, &vendors, os, &installed);
+        let affecting = affecting(entries, &vendors, &installed);
         for entry in affecting {
             let key = (
                 entry.cve.clone(),

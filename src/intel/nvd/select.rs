@@ -4,13 +4,12 @@ use std::collections::{BTreeSet, HashSet};
 pub fn affecting<'a>(
     entries: &'a [Entry],
     vendors: &BTreeSet<&str>,
-    os: &str,
     installed: &str,
 ) -> Vec<&'a Entry> {
     let own = || {
         entries
             .iter()
-            .filter(|e| vendors.contains(e.vendor.as_str()) && e.runs_on(os))
+            .filter(|e| vendors.contains(e.vendor.as_str()))
     };
     let versioned: HashSet<&str> = own()
         .filter(|e| !e.is_unbounded())
@@ -39,7 +38,7 @@ mod tests {
         };
         let entries = [rangeless, ranged];
         let vendors = BTreeSet::from(["v"]);
-        assert!(affecting(&entries, &vendors, "linux", "3.0").is_empty());
-        assert!(!affecting(&entries, &vendors, "linux", "1.0").is_empty());
+        assert!(affecting(&entries, &vendors, "3.0").is_empty());
+        assert!(!affecting(&entries, &vendors, "1.0").is_empty());
     }
 }

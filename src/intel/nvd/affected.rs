@@ -2,7 +2,11 @@ use super::{
     cpe,
     entry::Entry,
     feed::{AffectedData, Version},
+    platform::Platform,
+    prose,
 };
+
+const NVIDIA_DRIVER_LINES: [&str; 3] = ["geforce", "rtx,_quadro,_nvs", "tesla"];
 
 pub fn entries(cve: &str, data: &AffectedData) -> Vec<(String, Entry)> {
     let mut targets: Vec<(String, String)> = data
@@ -15,9 +19,27 @@ pub fn entries(cve: &str, data: &AffectedData) -> Vec<(String, Entry)> {
     if data.cpes.is_empty() {
         targets.push((key(&data.vendor), key(&data.product)));
     }
+    for (vendor, product) in &mut targets {
+        if vendor == "nvidia" && NVIDIA_DRIVER_LINES.contains(&product.as_str()) {
+            *product = "gpu_display_driver".to_owned();
+        }
+    }
     targets.sort();
     targets.dedup();
-    let ranges: Vec<Entry> = data.versions.iter().filter_map(range).collect();
+    let platform = Platform::common(data.platforms.iter().map(|p| Platform::of_description(p)));
+    let branch = data.platforms.first().and_then(|p| prose::branch(p));
+    let ranges: Vec<Entry> = data
+        .versions
+        .iter()
+        .filter_map(range)
+        .map(|mut range| {
+            range.platform = platform;
+            if range.exact.is_none() {
+                range.from = range.from.or_else(|| branch.clone());
+            }
+            range
+        })
+        .collect();
     targets
         .iter()
         .filter(|(_, product)| !product.is_empty() && product != "n/a")
@@ -68,6 +90,10 @@ fn range(version: &Version) -> Option<Entry> {
         Some(entry)
     } else if let Some(limit) = text.strip_prefix('<') {
         entry.to = Some(bound(limit)?);
+        Some(entry)
+    } else if let Some(limit) = prose::upper_limit(text) {
+        entry.to = Some(limit.version);
+        entry.through = limit.through;
         Some(entry)
     } else {
         entry.exact = Some(bound(text)?);

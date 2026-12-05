@@ -6,6 +6,8 @@ mod entry;
 mod feed;
 mod matching;
 mod names;
+mod platform;
+mod prose;
 mod select;
 mod store;
 mod vendor;

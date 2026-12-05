@@ -1,4 +1,4 @@
-use super::version::compare;
+use super::{platform::Platform, version::compare};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 
@@ -6,8 +6,8 @@ use std::cmp::Ordering;
 pub struct Entry {
     pub cve: String,
     pub vendor: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub target: String,
+    #[serde(skip)]
+    pub platform: Platform,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -43,16 +43,6 @@ impl Entry {
     pub fn is_unbounded(&self) -> bool {
         self.exact.is_none() && self.from.is_none() && self.to.is_none()
     }
-
-    pub fn runs_on(&self, os: &str) -> bool {
-        match self.target.as_str() {
-            "" | "*" | "-" => true,
-            "windows" => os == "windows",
-            "linux" | "linux_kernel" => os == "linux",
-            "macos" | "mac_os" | "mac_os_x" => os == "macos",
-            _ => false,
-        }
-    }
 }
 
 #[cfg(test)]
@@ -60,15 +50,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn applies_range_bounds_and_target() {
+    fn applies_range_bounds() {
         let entry = Entry {
             from: Some("2.0".to_owned()),
             to: Some("2.5".to_owned()),
-            target: "windows".to_owned(),
             ..Entry::default()
         };
         assert!(entry.affects("2.0") && entry.affects("2.4.9"));
         assert!(!entry.affects("2.5") && !entry.affects("1.9"));
-        assert!(entry.runs_on("windows") && !entry.runs_on("linux"));
     }
 }
