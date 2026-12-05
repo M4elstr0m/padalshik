@@ -26,10 +26,10 @@ pub fn print(out: &mut impl Write, screen: Screen, findings: &[Finding]) -> io::
 pub fn lines(findings: &[Finding]) -> Vec<Vec<Span<'static>>> {
     let views: [View; 3] = [
         ("Known exploited in real attacks", |f| f.kev),
-        ("Listening process, remote, no login", |f| {
+        ("Remote, no authentication needed", |f| {
             f.exposure == Exposure::Network && Reach::of(f.vector.as_deref()) == Reach::Remote
         }),
-        ("Local, 7.0+, in running code", |f| {
+        ("Local, high severity, already running", |f| {
             matches!(f.exposure, Exposure::Network | Exposure::Running)
                 && Reach::of(f.vector.as_deref()) == Reach::Local
                 && f.cvss.is_some_and(|score| score >= 7.0)
@@ -42,14 +42,14 @@ pub fn lines(findings: &[Finding]) -> Vec<Vec<Span<'static>>> {
             .filter(|f| !is_weak(f) && wanted(f))
             .collect();
         let packages: BTreeSet<&str> = found.iter().map(|f| f.package.as_str()).collect();
-        let examples: Vec<String> = found
+        let examples: Vec<&str> = found
             .iter()
             .take(EXAMPLES)
-            .map(|f| format!("{} {}", f.package, f.cve))
+            .map(|f| f.cve.as_str())
             .collect();
         let count = format!("{:>4}", found.len());
         lines.push(vec![
-            format!("  {title:<34}").into(),
+            format!("  {title:<39}").into(),
             if found.is_empty() {
                 count.green()
             } else {
