@@ -12,13 +12,15 @@ use ratatui::{
 };
 use std::io::{self, Write};
 
-const HEADER: [&str; 14] = [
+const HEADER: [&str; 16] = [
     "SEVERITY",
     "CVE",
     "CVSS",
     "EPSS",
     "KEV",
     "NEW",
+    "TYPE",
+    "COND",
     "PACKAGE",
     "INSTALLED",
     "EXPOSED",
@@ -28,10 +30,10 @@ const HEADER: [&str; 14] = [
     "MATCH",
     "SUMMARY",
 ];
-const WIDTHS: [u16; 13] = [10, 18, 4, 5, 3, 3, 7, 9, 7, 8, 3, 8, 8];
-const SIZED_TO_CONTENT: [usize; 3] = [6, 7, 11];
+const WIDTHS: [u16; 15] = [10, 18, 4, 5, 3, 3, 11, 4, 7, 9, 7, 8, 3, 8, 8];
+const SIZED_TO_CONTENT: [usize; 3] = [8, 9, 13];
 const WIDEST: usize = 28;
-const NARROWEST_WITH_SUMMARY: u16 = 170;
+const NARROWEST_WITH_SUMMARY: u16 = 190;
 
 pub fn findings(
     out: &mut impl Write,
@@ -146,6 +148,16 @@ fn line(finding: &Finding) -> Line {
                 if finding.new { "*" } else { "" }.to_owned(),
                 plain.light_red().bold(),
             ),
+            (finding.kind.to_owned(), plain.cyan()),
+            (
+                if finding.condition.is_some() {
+                    "if"
+                } else {
+                    ""
+                }
+                .to_owned(),
+                plain.yellow(),
+            ),
             (finding.package.clone(), plain.bold()),
             (finding.installed.clone(), plain),
             (exposure_label(finding).to_owned(), plain),
@@ -159,7 +171,13 @@ fn line(finding: &Finding) -> Line {
             },
             (finding.fixed.clone().unwrap_or_default(), plain.green()),
             (matched.to_owned(), plain.dark_gray()),
-            (finding.summary.clone(), plain),
+            (
+                finding.ruled_out.as_ref().map_or_else(
+                    || finding.summary.clone(),
+                    |reason| format!("RULED OUT, {reason}"),
+                ),
+                plain,
+            ),
         ],
     }
 }

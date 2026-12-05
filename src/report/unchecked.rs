@@ -17,8 +17,7 @@ pub fn print(out: &mut impl Write, screen: Screen, missed: &[Unmatched]) -> io::
     }
     for (reason, items) in groups {
         let why = match reason {
-            Reason::NoRecord => "NVD has no record under their name",
-            Reason::AmbiguousVendor => "several vendors share their name",
+            Reason::Unrecorded => "no source has a record of them",
             Reason::NoComparableVersion => "their version cannot be compared",
             Reason::NoDatabase => "no local NVD data",
         };
