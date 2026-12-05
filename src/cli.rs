@@ -1,10 +1,13 @@
-use crate::report::filter::Filter;
+use crate::report::{ColorChoice, filter::Filter};
 use clap::{Args, Parser, Subcommand};
 use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(version, about = "List the CVEs affecting this host")]
 pub struct Cli {
+    /// When to color the output
+    #[arg(long, global = true, value_enum, default_value_t)]
+    pub color: ColorChoice,
     #[command(subcommand)]
     pub command: Command,
 }

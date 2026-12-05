@@ -1,0 +1,92 @@
+use super::{
+    render::{Screen, printable},
+    severity::{Severity, is_weak},
+};
+use crate::intel::finding::{Finding, Report};
+use ratatui::{
+    style::{Color, Style, Stylize},
+    text::{Line, Span},
+    widgets::{Block, BorderType, Paragraph},
+};
+use std::io::{self, Write};
+
+const BAR: usize = 40;
+
+pub fn header(
+    out: &mut impl Write,
+    screen: Screen,
+    report: &Report,
+    total: usize,
+) -> io::Result<()> {
+    let exploited = report.findings.iter().filter(|f| f.kev).count();
+    let alarm = if exploited > 0 {
+        Color::Magenta
+    } else {
+        Color::Green
+    };
+    let lines = vec![
+        Line::from(vec![
+            "Host      ".dark_gray(),
+            printable(&report.host).bold(),
+        ]),
+        Line::from(vec![
+            "Software  ".dark_gray(),
+            format!("{} checked", report.checked_packages).green(),
+            "  ".into(),
+            format!("{} tracker only", report.tracker_only.len()).yellow(),
+            "  ".into(),
+            format!("{} NOT checked", report.unmatched.len()).light_red(),
+        ]),
+        Line::from(vec![
+            "Findings  ".dark_gray(),
+            format!(
+                "{} of {total} shown by the filters  ",
+                report.findings.len()
+            )
+            .into(),
+            Span::styled(
+                format!("{exploited} known exploited (KEV)"),
+                Style::new().fg(alarm).bold(),
+            ),
+        ]),
+    ];
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(Color::Cyan))
+        .title(" cve-finder ".cyan().bold());
+    let height = lines.len() as u16 + 2;
+    screen.widget(out, Paragraph::new(lines).block(block), height)
+}
+
+pub fn bars(out: &mut impl Write, screen: Screen, findings: &[Finding]) -> io::Result<()> {
+    let count = |severity| {
+        let matching = findings
+            .iter()
+            .filter(|f| !is_weak(f) && Severity::of(f.cvss) == severity);
+        matching.count()
+    };
+    let largest = Severity::ALL
+        .map(count)
+        .into_iter()
+        .max()
+        .unwrap_or(0)
+        .max(1);
+    writeln!(out)?;
+    for severity in Severity::ALL {
+        let number = count(severity);
+        let length = (number * BAR).div_ceil(largest);
+        screen.line(
+            out,
+            vec![
+                Span::styled(format!(" {:<9}", severity.label()), severity.badge()),
+                format!(" {number:>5} ").bold(),
+                Span::styled("█".repeat(length), Style::new().fg(severity.color())),
+            ],
+        )?;
+    }
+    let weak = findings.iter().filter(|f| is_weak(f)).count();
+    screen.line(
+        out,
+        vec![format!(" {weak} more are uncertain matches, listed last").dark_gray()],
+    )
+}

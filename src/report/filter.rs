@@ -1,4 +1,5 @@
-use crate::intel::finding::{Confidence, Finding};
+use super::severity::{Severity, is_weak};
+use crate::intel::finding::Finding;
 use clap::Args;
 
 #[derive(Debug, Default, Args)]
@@ -15,7 +16,8 @@ pub struct Filter {
     /// Keep only findings that have a fixed version
     #[arg(long)]
     pub fixable: bool,
-    /// Drop matches based on the product name alone, or on "all versions" entries
+    /// Drop uncertain matches (name only, or no usable version range). Unrelated to
+    /// exploitation: use --kev or --min-epss for that
     #[arg(long)]
     pub strict: bool,
 }
@@ -30,15 +32,16 @@ impl Filter {
                 && at_least(f.epss, self.min_epss)
                 && (!self.kev || f.kev)
                 && (!self.fixable || f.fixed.is_some())
-                && (!self.strict || (f.confidence != Confidence::NameOnly && !f.all_versions))
+                && (!self.strict || !is_weak(f))
         });
         findings.sort_by(|a, b| {
             let score = |value: Option<f64>| value.unwrap_or(-1.0);
-            b.kev
-                .cmp(&a.kev)
-                .then_with(|| a.all_versions.cmp(&b.all_versions))
-                .then_with(|| score(b.epss).total_cmp(&score(a.epss)))
+            is_weak(a)
+                .cmp(&is_weak(b))
+                .then_with(|| b.kev.cmp(&a.kev))
+                .then_with(|| Severity::of(a.cvss).cmp(&Severity::of(b.cvss)))
                 .then_with(|| score(b.cvss).total_cmp(&score(a.cvss)))
+                .then_with(|| score(b.epss).total_cmp(&score(a.epss)))
                 .then_with(|| a.cve.cmp(&b.cve))
         });
     }
@@ -71,5 +74,22 @@ mod tests {
         filter.apply(&mut findings);
         let order: Vec<&str> = findings.iter().map(|f| f.cve.as_str()).collect();
         assert_eq!(order, ["c", "a"]);
+    }
+
+    #[test]
+    fn orders_by_severity_with_uncertain_matches_last() {
+        let weak = Finding {
+            all_versions: true,
+            ..finding("weak", Some(10.0), false)
+        };
+        let mut findings = vec![
+            weak,
+            finding("none", None, false),
+            finding("medium", Some(5.0), false),
+            finding("critical", Some(9.1), false),
+        ];
+        Filter::default().apply(&mut findings);
+        let order: Vec<&str> = findings.iter().map(|f| f.cve.as_str()).collect();
+        assert_eq!(order, ["critical", "medium", "none", "weak"]);
     }
 }
