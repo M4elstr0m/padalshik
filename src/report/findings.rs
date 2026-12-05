@@ -11,7 +11,7 @@ use ratatui::{
 };
 use std::io::{self, Write};
 
-const HEADER: [&str; 10] = [
+const HEADER: [&str; 11] = [
     "SEVERITY",
     "CVE",
     "CVSS",
@@ -19,12 +19,13 @@ const HEADER: [&str; 10] = [
     "KEV",
     "PACKAGE",
     "INSTALLED",
-    "FIXED",
+    "FIX",
+    "FIXED IN",
     "MATCH",
     "SUMMARY",
 ];
-const WIDTHS: [u16; 9] = [10, 18, 4, 5, 3, 7, 9, 5, 8];
-const SIZED_TO_CONTENT: [usize; 3] = [5, 6, 7];
+const WIDTHS: [u16; 10] = [10, 18, 4, 5, 3, 7, 9, 3, 8, 8];
+const SIZED_TO_CONTENT: [usize; 3] = [5, 6, 8];
 const WIDEST: usize = 28;
 const NARROWEST_WITH_SUMMARY: u16 = 140;
 
@@ -55,6 +56,16 @@ pub fn findings(
         }
         writeln!(out)?;
         screen.line(out, vec![format!("\u{25b6} {title}").cyan().bold()])?;
+        screen.line(
+            out,
+            vec![
+                "  FIX  ".dark_gray(),
+                "o".green().bold(),
+                " a fixed version is listed   ".dark_gray(),
+                "x".red().bold(),
+                " none listed".dark_gray(),
+            ],
+        )?;
         let lines: Vec<Line> = rows.into_iter().map(line).collect();
         let mut widths = widths(&lines);
         let mut columns = HEADER.len();
@@ -112,7 +123,7 @@ fn line(finding: &Finding) -> Line {
     let badge = if weak { plain } else { severity.badge() };
     let colored = plain.fg(severity.color());
     let kev = Style::new().white().on_magenta().bold();
-    let fixed = finding.fixed.clone();
+    let fixed = finding.fixed.as_ref();
     Line {
         cells: vec![
             (format!(" {}", severity.label()), badge),
@@ -126,14 +137,11 @@ fn line(finding: &Finding) -> Line {
             },
             (finding.package.clone(), plain.bold()),
             (finding.installed.clone(), plain),
-            (
-                fixed.clone().unwrap_or_else(|| "-".to_owned()),
-                if fixed.is_some() {
-                    plain.green()
-                } else {
-                    plain
-                },
-            ),
+            match fixed {
+                Some(_) => (" o".to_owned(), Style::new().green().bold()),
+                None => (" x".to_owned(), Style::new().red().bold()),
+            },
+            (finding.fixed.clone().unwrap_or_default(), plain.green()),
             (matched.to_owned(), plain.dark_gray()),
             (finding.summary.clone(), plain),
         ],
