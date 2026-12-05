@@ -1,4 +1,4 @@
-use super::{convert, feed::Feed};
+use super::{convert, feed::Feed, platform::Platform};
 use crate::intel::http::Http;
 use flate2::read::GzDecoder;
 use std::{
@@ -7,7 +7,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const PRODUCTS: &str = "products.tsv";
 pub const CVES: &str = "cves.tsv";
 const FEEDS: &str = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0";
 const FIRST_YEAR: u16 = 2002;
@@ -27,7 +26,10 @@ pub fn update(http: &Http, directory: &Path, progress: impl Fn(u16)) -> Result<(
     let fail = |error: io::Error| format!("{}: {error}", directory.display());
     fs::create_dir_all(directory).map_err(fail)?;
     let create = |name: &str| File::create(directory.join(name).with_extension("tmp"));
-    let mut products = BufWriter::new(create(PRODUCTS).map_err(fail)?);
+    let mut products = Vec::new();
+    for platform in Platform::STORED {
+        products.push(BufWriter::new(create(platform.file()).map_err(fail)?));
+    }
     let mut cves = BufWriter::new(create(CVES).map_err(fail)?);
     for year in FIRST_YEAR.. {
         let url = format!("{FEEDS}-{year}.json.gz");
@@ -42,23 +44,35 @@ pub fn update(http: &Http, directory: &Path, progress: impl Fn(u16)) -> Result<(
             serde_json::from_reader(reader).map_err(|error| format!("{url}: {error}"))?;
         write(&feed, &mut products, &mut cves).map_err(fail)?;
     }
-    products.flush().and_then(|()| cves.flush()).map_err(fail)?;
-    for name in [PRODUCTS, CVES] {
+    for writer in products.iter_mut().chain([&mut cves]) {
+        writer.flush().map_err(fail)?;
+    }
+    for name in Platform::STORED
+        .map(Platform::file)
+        .into_iter()
+        .chain([CVES])
+    {
         let finished = directory.join(name);
         fs::rename(finished.with_extension("tmp"), &finished).map_err(fail)?;
     }
     Ok(())
 }
 
-fn write(feed: &Feed, products: &mut impl Write, cves: &mut impl Write) -> io::Result<()> {
+fn write(feed: &Feed, products: &mut [impl Write], cves: &mut impl Write) -> io::Result<()> {
     for cve in feed.vulnerabilities.iter().map(|item| &item.cve) {
         let entries = convert::entries(cve);
         if entries.is_empty() {
             continue;
         }
         for (product, entry) in entries {
+            let stored = Platform::STORED.iter().position(|p| *p == entry.platform);
+            let Some(file) = stored else { continue };
             let json = serde_json::to_string(&entry)?;
-            writeln!(products, "{}\t{json}", product.replace(['\t', '\n'], " "))?;
+            writeln!(
+                products[file],
+                "{}\t{json}",
+                product.replace(['\t', '\n'], " ")
+            )?;
         }
         let score = convert::score(&cve.metrics).map_or(String::new(), |s| s.to_string());
         writeln!(cves, "{}\t{score}\t{}", cve.id, convert::summary(cve))?;
