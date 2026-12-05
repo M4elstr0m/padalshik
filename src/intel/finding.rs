@@ -45,13 +45,16 @@ pub struct Finding {
     pub exposure: Exposure,
     pub vector: Option<String>,
     pub new: bool,
+    pub weaknesses: String,
+    pub kind: &'static str,
+    pub ruled_out: Option<String>,
+    pub condition: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Reason {
-    NoRecord,
-    AmbiguousVendor,
+    Unrecorded,
     NoComparableVersion,
     NoDatabase,
 }
@@ -67,6 +70,7 @@ pub struct Hidden {
     pub uncertain: usize,
     pub exploited: usize,
     pub patched: usize,
+    pub ruled_out: usize,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -77,5 +81,6 @@ pub struct Report {
     pub hidden: Hidden,
     pub tracker_only: Vec<String>,
     pub unmatched: Vec<Unmatched>,
+    pub no_record: Vec<String>,
     pub warnings: Vec<String>,
 }
