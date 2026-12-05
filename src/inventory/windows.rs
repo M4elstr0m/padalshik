@@ -1,4 +1,4 @@
-use super::run::command;
+use super::Host;
 use crate::model::{Inventory, Package, PackageKind, User};
 
 const UNINSTALL_KEYS: [&str; 3] = [
@@ -7,12 +7,12 @@ const UNINSTALL_KEYS: [&str; 3] = [
     r"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
 ];
 
-pub fn collect(inventory: &mut Inventory) {
+pub fn collect(host: &Host, inventory: &mut Inventory) {
     inventory.os.id = "windows".to_owned();
     inventory.os.name = "Windows".to_owned();
     let warnings = &mut inventory.warnings;
     let mut read = |program: &str, args: &[&str]| {
-        command(program, args)
+        host.run(program, args)
             .map_err(|error| warnings.push(error))
             .unwrap_or_default()
     };

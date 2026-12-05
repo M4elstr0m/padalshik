@@ -1,13 +1,13 @@
-use super::run::command;
+use super::Host;
 use crate::model::{Inventory, Package, PackageKind, User};
 use serde_json::Value;
 
-pub fn collect(inventory: &mut Inventory) {
+pub fn collect(host: &Host, inventory: &mut Inventory) {
     inventory.os.id = "macos".to_owned();
     inventory.os.name = "macOS".to_owned();
     let warnings = &mut inventory.warnings;
     let mut read = |program: &str, args: &[&str]| {
-        command(program, args)
+        host.run(program, args)
             .map_err(|error| warnings.push(error))
             .unwrap_or_default()
     };
