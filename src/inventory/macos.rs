@@ -21,6 +21,11 @@ pub fn collect(inventory: &mut Inventory) {
             .filter_map(|line| line.split_once(' '))
             .map(|(name, version)| Package::new(PackageKind::Brew, name, version)),
     );
+    inventory.packages.push(Package::new(
+        PackageKind::OperatingSystem,
+        "macos",
+        &inventory.os.version,
+    ));
     inventory.services = read("launchctl", &["list"])
         .lines()
         .skip(1)

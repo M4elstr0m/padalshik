@@ -22,6 +22,11 @@ pub fn collect(inventory: &mut Inventory) {
         let output = read("reg", &["query", key, "/s"]);
         inventory.packages.extend(parse_uninstall(&output));
     }
+    inventory.packages.push(Package::new(
+        PackageKind::OperatingSystem,
+        "windows",
+        &inventory.os.version,
+    ));
     inventory.services = read("sc", &["query"])
         .lines()
         .filter_map(|line| line.strip_prefix("SERVICE_NAME:"))
@@ -51,7 +56,10 @@ fn parse_uninstall(text: &str) -> Vec<Package> {
             };
             let name = value("DisplayName ")?;
             let version = value("DisplayVersion ")?;
-            Some(Package::new(PackageKind::WindowsApp, &name, &version))
+            Some(Package {
+                vendor: value("Publisher "),
+                ..Package::new(PackageKind::WindowsApp, &name, &version)
+            })
         })
         .collect()
 }
