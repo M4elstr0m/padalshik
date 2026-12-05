@@ -15,6 +15,9 @@ pub enum Command {
     Inventory {
         #[arg(long)]
         json: bool,
+        /// Read a remote host over ssh, writing nothing there
+        #[arg(long, value_name = "USER@HOST")]
+        host: Option<String>,
     },
     /// Look up the CVEs affecting installed packages
     Scan(Scan),
@@ -32,6 +35,9 @@ pub struct Scan {
     /// Scan a saved `inventory --json` file instead of this host, "-" for stdin
     #[arg(long, value_name = "FILE")]
     pub inventory: Option<PathBuf>,
+    /// Scan a remote host over ssh: data stays here, nothing is written there
+    #[arg(long, value_name = "USER@HOST", conflicts_with = "inventory")]
+    pub host: Option<String>,
     #[arg(long)]
     pub json: bool,
     /// Print only the first N findings (default: all of them)

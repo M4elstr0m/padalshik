@@ -1,27 +1,28 @@
-use super::{apps, linux_packages, run::command};
+use super::{Host, apps, linux_packages};
 use crate::model::{Inventory, Os, User};
-use std::fs;
 
-pub fn collect(inventory: &mut Inventory) {
-    match fs::read_to_string("/etc/os-release")
-        .or_else(|_| fs::read_to_string("/usr/lib/os-release"))
+pub fn collect(host: &Host, inventory: &mut Inventory) {
+    match host
+        .read("/etc/os-release")
+        .or_else(|_| host.read("/usr/lib/os-release"))
     {
         Ok(text) => inventory.os = parse_os_release(&text),
         Err(error) => inventory.warnings.push(format!("os-release: {error}")),
     }
-    inventory.os.kernel = fs::read_to_string("/proc/sys/kernel/osrelease")
+    inventory.os.kernel = host
+        .read("/proc/sys/kernel/osrelease")
         .map(|text| text.trim().to_owned())
         .unwrap_or_default();
-    linux_packages::collect(&mut inventory.packages, &mut inventory.warnings);
-    apps::collect(&mut inventory.packages, &mut inventory.warnings);
-    match fs::read_to_string("/etc/passwd") {
+    linux_packages::collect(host, &mut inventory.packages, &mut inventory.warnings);
+    apps::collect(host, &mut inventory.packages, &mut inventory.warnings);
+    match host.read("/etc/passwd") {
         Ok(passwd) => {
-            let groups = fs::read_to_string("/etc/group").unwrap_or_default();
+            let groups = host.read("/etc/group").unwrap_or_default();
             inventory.users = parse_users(&passwd, &groups);
         }
         Err(error) => inventory.warnings.push(format!("users: {error}")),
     }
-    match services() {
+    match services(host) {
         Ok(services) => inventory.services = services,
         Err(error) => inventory.warnings.push(format!("services: {error}")),
     }
@@ -76,7 +77,7 @@ fn parse_users(passwd: &str, groups: &str) -> Vec<User> {
         .collect()
 }
 
-fn services() -> Result<Vec<String>, String> {
+fn services(host: &Host) -> Result<Vec<String>, String> {
     let args = [
         "list-units",
         "--type=service",
@@ -84,8 +85,8 @@ fn services() -> Result<Vec<String>, String> {
         "--no-legend",
         "--plain",
     ];
-    command("systemctl", &args)
-        .or_else(|_| command("rc-status", &["--servicelist"]))
+    host.run("systemctl", &args)
+        .or_else(|_| host.run("rc-status", &["--servicelist"]))
         .map(|text| {
             text.lines()
                 .filter_map(|line| line.split_whitespace().next())

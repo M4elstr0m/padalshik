@@ -1,25 +1,30 @@
-use super::run::command;
+use super::Host;
 use crate::model::{Package, PackageKind};
-use std::{collections::HashMap, fs, path::Path};
+use std::collections::HashMap;
 
-pub fn collect(packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
-    if Path::new("/var/lib/pacman/local").exists() {
-        match command("pacman", &["-Qmq"]) {
+pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
+    if host.exists("/var/lib/pacman/local") {
+        match host.run("pacman", &["-Qmq"]) {
             Ok(text) => mark_foreign(packages, &text),
             Err(error) if error.ends_with(" 1") => {}
             Err(error) => warnings.push(format!("foreign packages: {error}")),
         }
-        add_details(packages, &pacman_descriptions(warnings));
+        let descriptions: Vec<String> = host
+            .files("/var/lib/pacman/local", "desc")
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect();
+        add_details(packages, &descriptions);
     }
-    if Path::new("/var/lib/flatpak").exists() {
+    if host.exists("/var/lib/flatpak") {
         let args = ["list", "--app", "--columns=application,version"];
-        match command("flatpak", &args) {
+        match host.run("flatpak", &args) {
             Ok(text) => packages.extend(parse_columns(PackageKind::Flatpak, &text)),
             Err(error) => warnings.push(error),
         }
     }
-    if Path::new("/var/lib/snapd/snaps").exists() {
-        match command("snap", &["list"]) {
+    if host.exists("/var/lib/snapd/snaps") {
+        match host.run("snap", &["list"]) {
             Ok(text) => {
                 let rows = text.lines().skip(1).collect::<Vec<_>>().join("\n");
                 packages.extend(parse_columns(PackageKind::Snap, &rows));
@@ -33,19 +38,6 @@ fn mark_foreign(packages: &mut [Package], names: &str) {
     for package in packages {
         if package.kind == PackageKind::Pacman && names.lines().any(|n| n == package.name) {
             package.kind = PackageKind::Aur;
-        }
-    }
-}
-
-fn pacman_descriptions(warnings: &mut Vec<String>) -> Vec<String> {
-    match fs::read_dir("/var/lib/pacman/local") {
-        Ok(entries) => entries
-            .flatten()
-            .filter_map(|entry| fs::read_to_string(entry.path().join("desc")).ok())
-            .collect(),
-        Err(error) => {
-            warnings.push(format!("package details: {error}"));
-            Vec::new()
         }
     }
 }
