@@ -101,7 +101,7 @@ fn match_package(index: &Index, package: &Package, found: &mut Found) -> Result<
             );
             let finding = found.entry(key).or_insert_with(|| Finding {
                 cve: entry.cve.clone(),
-                package: package.name.clone(),
+                package: package.source_name.clone(),
                 installed: package.version.clone(),
                 advisory: format!("NVD {}", candidate.product),
                 confidence,
