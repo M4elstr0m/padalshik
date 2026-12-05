@@ -1,5 +1,8 @@
 use super::{entry::Entry, names, platform::Platform, select::affecting, store, vendor, version};
-use crate::{intel::finding::Finding, model::Package, model::PackageKind};
+use crate::{
+    intel::finding::{Finding, Reason, Unmatched},
+    model::{Package, PackageKind},
+};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     io,
@@ -10,7 +13,7 @@ type Index = HashMap<String, Vec<Entry>>;
 
 pub struct Outcome {
     pub findings: Vec<Finding>,
-    pub unmatched: Vec<String>,
+    pub unmatched: Vec<Unmatched>,
 }
 
 pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Outcome> {
@@ -31,11 +34,16 @@ pub fn scan(directory: &Path, os: &str, packages: &[&Package]) -> io::Result<Out
     for package in packages {
         let known = if windows && package.kind == PackageKind::OperatingSystem {
             super::windows_os::match_build(&index, package, &mut found)
+                .then_some(())
+                .ok_or(Reason::NoRecord)
         } else {
             match_package(&index, package, &mut found)
         };
-        if !known {
-            unmatched.push(format!("{} {}", package.name, package.version));
+        if let Err(reason) = known {
+            unmatched.push(Unmatched {
+                item: format!("{} {}", package.name, package.version),
+                reason,
+            });
         }
     }
     let mut findings: Vec<Finding> = found.into_values().collect();
@@ -65,21 +73,23 @@ fn load(directory: &Path, platform: Platform, wanted: impl Fn(&str) -> bool) -> 
 
 pub type Found = BTreeMap<(String, String, String), Finding>;
 
-fn match_package(index: &Index, package: &Package, found: &mut Found) -> bool {
+fn match_package(index: &Index, package: &Package, found: &mut Found) -> Result<(), Reason> {
     let released = matches!(
         package.kind,
         PackageKind::Pacman | PackageKind::Aur | PackageKind::Rpm | PackageKind::Dpkg
     );
     let installed = version::upstream(&package.version, released);
     if !installed.starts_with(|c: char| c.is_ascii_digit()) {
-        return false;
+        return Err(Reason::NoComparableVersion);
     }
+    let mut reason = Reason::NoRecord;
     let hint = package.vendor.as_deref().unwrap_or_default();
     for candidate in names::candidates(package) {
         let Some(entries) = index.get(&candidate.product) else {
             continue;
         };
         let Some((vendors, confidence)) = vendor::choose(&candidate, hint, entries) else {
+            reason = Reason::AmbiguousVendor;
             continue;
         };
         let affecting = affecting(entries, &vendors, &installed);
@@ -100,7 +110,7 @@ fn match_package(index: &Index, package: &Package, found: &mut Found) -> bool {
             });
             finding.fixed = finding.fixed.take().or_else(|| entry.fixed());
         }
-        return true;
+        return Ok(());
     }
-    false
+    Err(reason)
 }
