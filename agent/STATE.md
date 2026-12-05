@@ -1,5 +1,17 @@
 # State (newest first)
 
+## 2026-12-05: item status, flaw type, applicability
+
+Done: NVD product list, homepage identification, three item states, `TYPE` and
+`COND` columns, rule-outs. `update` must be rerun after pulling this.
+
+Verified: this host 1189 identified, 789 no record, 2 not comparable; 10 ruled out,
+7 re-read by hand after tightening the rules. Debian 12 over ssh: 101 identified,
+16 no record, 0 unchecked, openssh musl CVE ruled out, `docker diff` clean.
+
+NOT verified: type labels against ground truth (about a fifth to half are `unknown`);
+conditions marked `if` are not evaluated; homepage matches not spot checked.
+
 ## 2026-12-05: NVD and EUVD first, exposure, new findings, NixOS
 
 Done: ADR 0009 and 0010, patched marking, exposure and reach, `--new`, Nix inventory,
