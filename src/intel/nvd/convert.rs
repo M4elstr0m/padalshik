@@ -77,6 +77,10 @@ pub fn weaknesses(cve: &Cve) -> String {
     found.join(",")
 }
 
+pub fn published(cve: &Cve) -> &str {
+    cve.published.get(..10).unwrap_or_default()
+}
+
 pub fn summary(cve: &Cve) -> String {
     let english = cve.descriptions.iter().find(|d| d.lang == "en");
     let words: Vec<&str> = english

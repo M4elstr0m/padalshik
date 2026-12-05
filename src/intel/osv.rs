@@ -100,6 +100,10 @@ fn findings(
                 });
                 finding.cvss = finding.cvss.or(record::cvss_score(record));
                 finding.vector = finding.vector.take().or_else(|| record::vector(record));
+                finding.known_since = finding
+                    .known_since
+                    .take()
+                    .or_else(|| record::published(record));
                 let fixed = record::fixed_version(record, ecosystem, package);
                 finding.fixed = finding.fixed.take().or(fixed);
             }

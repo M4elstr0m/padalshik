@@ -32,6 +32,12 @@ pub fn vector(record: &Value) -> Option<String> {
         .map(str::to_owned)
 }
 
+pub fn published(record: &Value) -> Option<String> {
+    record["published"]
+        .as_str()
+        .map(|text| text.chars().take(10).collect())
+}
+
 pub fn weaknesses(record: &Value) -> String {
     let found = record["database_specific"]["cwe_ids"].as_array();
     let ids: Vec<&str> = found

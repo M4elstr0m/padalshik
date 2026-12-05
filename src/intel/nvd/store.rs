@@ -78,9 +78,10 @@ fn write(feed: &Feed, products: &mut [impl Write], cves: &mut impl Write) -> io:
         let vector = convert::vector(&cve.metrics).unwrap_or_default();
         let summary = convert::summary(cve);
         let weaknesses = convert::weaknesses(cve);
+        let published = convert::published(cve);
         writeln!(
             cves,
-            "{}\t{score}\t{vector}\t{weaknesses}\t{summary}",
+            "{}\t{score}\t{vector}\t{weaknesses}\t{published}\t{summary}",
             cve.id
         )?;
     }
