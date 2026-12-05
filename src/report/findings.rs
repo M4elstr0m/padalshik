@@ -23,7 +23,9 @@ const HEADER: [&str; 10] = [
     "MATCH",
     "SUMMARY",
 ];
-const WIDTHS: [u16; 9] = [10, 18, 4, 5, 3, 22, 18, 16, 8];
+const WIDTHS: [u16; 9] = [10, 18, 4, 5, 3, 7, 9, 5, 8];
+const SIZED_TO_CONTENT: [usize; 3] = [5, 6, 7];
+const WIDEST: usize = 28;
 
 pub fn findings(
     out: &mut impl Write,
@@ -46,8 +48,6 @@ pub fn findings(
         ("All findings, most critical first", solid),
         ("Uncertain matches, verify before acting", weak),
     ];
-    let widths = WIDTHS.map(Constraint::Length);
-    let widths: Vec<Constraint> = widths.into_iter().chain([Constraint::Fill(1)]).collect();
     for (title, rows) in sections {
         if rows.is_empty() {
             continue;
@@ -55,6 +55,7 @@ pub fn findings(
         writeln!(out)?;
         screen.line(out, vec![format!("\u{25b6} {title}").cyan().bold()])?;
         let lines: Vec<Line> = rows.into_iter().map(line).collect();
+        let widths = widths(&lines);
         table(out, screen, &HEADER, &widths, &lines)?;
     }
     if take < shown {
@@ -65,6 +66,17 @@ pub fn findings(
         screen.line(out, vec!["! ".yellow().bold(), printable(warning).yellow()])?;
     }
     Ok(())
+}
+
+fn widths(lines: &[Line]) -> Vec<Constraint> {
+    let mut widths = WIDTHS;
+    for column in SIZED_TO_CONTENT {
+        let longest = lines.iter().map(|l| l.cells[column].0.chars().count());
+        let longest = longest.max().unwrap_or(0).min(WIDEST);
+        widths[column] = widths[column].max(longest as u16);
+    }
+    let fixed = widths.map(Constraint::Length);
+    fixed.into_iter().chain([Constraint::Fill(1)]).collect()
 }
 
 fn line(finding: &Finding) -> Line {
