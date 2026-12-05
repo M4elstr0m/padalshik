@@ -12,12 +12,12 @@ pub fn affecting<'a>(
             .filter(|e| vendors.contains(e.vendor.as_str()))
     };
     let versioned: HashSet<&str> = own()
-        .filter(|e| !e.is_unbounded())
+        .filter(|e| !e.lacks_usable_bounds(installed))
         .map(|e| e.cve.as_str())
         .collect();
     own()
         .filter(|e| e.affects(installed))
-        .filter(|e| !e.is_unbounded() || !versioned.contains(e.cve.as_str()))
+        .filter(|e| !e.lacks_usable_bounds(installed) || !versioned.contains(e.cve.as_str()))
         .collect()
 }
 
