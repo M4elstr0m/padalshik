@@ -35,6 +35,13 @@ pub fn scan(inventory: &Inventory) -> Result<Report, String> {
     let http = Http::new();
     match source {
         Some(Source::Osv { ecosystem, .. }) => {
+            let binaries: Vec<Package>;
+            let checked = if os.id == "almalinux" {
+                binaries = checked.iter().map(|p| by_binary_name(p)).collect();
+                binaries.iter().collect()
+            } else {
+                checked
+            };
             report.findings = osv::scan(&http, &ecosystem, &checked, &mut report.warnings)?;
         }
         Some(Source::ArchTracker) => {
@@ -55,4 +62,8 @@ pub fn scan(inventory: &Inventory) -> Result<Report, String> {
     }
     enrich::enrich(&http, &mut report.findings, &mut report.warnings);
     Ok(report)
+}
+
+fn by_binary_name(package: &Package) -> Package {
+    Package::new(package.kind, &package.name, &package.version)
 }
