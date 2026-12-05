@@ -17,3 +17,7 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```bash
 cargo build --release
 ```
+
+```bash
+cargo run --release -- scan --help
+```

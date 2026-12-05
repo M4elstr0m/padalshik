@@ -35,6 +35,12 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 cargo run --release -- scan
 ```
 
+```bash
+cargo run --release -- inventory --json
+```
+
+Offline target: save `inventory --json` there, run `scan --inventory file` elsewhere.
+
 ## Layout
 
 - `src/` code. `src/inventory/` reads the host, `src/intel/` queries CVE sources,
@@ -48,3 +54,9 @@ cargo run --release -- scan
 
 - The `core.hooksPath` setting is local. Set it after every clone.
 - OSV matches Debian, Ubuntu and Alpine on the SOURCE package name and version.
+- Rocky matches on source names, AlmaLinux on binary names.
+- `cargo fmt` can push a file past the commit limit. Format, then check
+  `git diff --stat` before committing. A rejected commit leaves work staged: check
+  that each commit succeeded before merging.
+- Git does not store the read-only mode of `INITIAL_PROMPT.md`. The hook protects it.
+- Unsupported systems must exit 2 and say nothing was checked.
