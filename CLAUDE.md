@@ -11,7 +11,9 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
 
 ## Non negotiable rules
 
-- CLI only. Ratatui renders output. No screen loop, no interactivity.
+- CLI only. Ratatui renders output. The one exception, by the user's own later
+  request (ADR 0015): after a scan, the report stays open as a live, resizable,
+  scrollable view until `q`; a pipe or `--json` is unaffected, never interactive.
 - Cross-platform: Windows (old to new), macOS, major Linux distros, Raspberry Pi.
 - Read-only on the audited host, always. Never offensive: no exploitation, no probing.
   The only files written are in the tool's own local cache (data and history).
