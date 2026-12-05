@@ -1,0 +1,19 @@
+# cve-finder
+
+Non-interactive CLI that inventories a host and lists the CVEs affecting it.
+
+## Dev
+
+```bash
+git config core.hooksPath .githooks
+```
+
+```bash
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+## Build
+
+```bash
+cargo build --release
+```
