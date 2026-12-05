@@ -31,6 +31,20 @@ impl Host {
         }
     }
 
+    pub fn output(&self, program: &str, args: &[&str]) -> String {
+        match self {
+            Self::Local => local::output(program, args),
+            Self::Ssh(ssh) => ssh.output(program, args),
+        }
+    }
+
+    pub fn process_maps(&self) -> String {
+        match self {
+            Self::Local => local::process_maps(),
+            Self::Ssh(ssh) => ssh.process_maps(),
+        }
+    }
+
     pub fn read(&self, path: &str) -> Result<String, String> {
         match self {
             Self::Local => local::read(path),

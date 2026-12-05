@@ -1,4 +1,5 @@
 mod apps;
+mod exposure;
 mod host;
 mod language;
 mod language_roots;
@@ -6,6 +7,7 @@ mod linux;
 mod linux_packages;
 mod local;
 mod macos;
+mod nix;
 mod shell;
 mod ssh;
 mod windows;
@@ -28,6 +30,10 @@ pub fn collect(host: &Host) -> Inventory {
         inventory.warnings.push(note.to_owned());
     } else {
         language::collect(host, &mut inventory.packages, &mut inventory.warnings);
+    }
+    nix::collect(host, &mut inventory.packages, &mut inventory.warnings);
+    if host.family() == "linux" {
+        exposure::collect(host, &mut inventory);
     }
     inventory.os.arch = host.arch().to_owned();
     inventory
