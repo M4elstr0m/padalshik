@@ -1,0 +1,33 @@
+# Playbook
+
+## Working with the user
+
+- The user gives broad tasks. Take initiative.
+- Work in small verified steps. Run the checks before every merge.
+- Report honestly: what works, what was not run, what failed.
+- Put open decisions in [QUESTIONS.md](QUESTIONS.md) and keep going with a stated default.
+
+## Git flow
+
+- `main` is released work. `dev` is integration. Merging to `main` is the user's call.
+- Branch from an up to date `dev`: `type/short-slug`
+  (`feat fix docs chore refactor perf test`).
+- Commits: `type: present tense verb ...`. One logical change. At most 120 changed
+  lines. Lockfiles, generated files and file deletions do not count.
+- No remote yet. A "PR" is the branch, merged locally with `git merge --no-ff`.
+- Once a remote exists, open real PRs against `dev`.
+- Never skip hooks with `--no-verify`.
+
+## Docs
+
+- Update docs in the same branch as the code they describe.
+- A real decision gets an ADR in `docs/adr/NNNN-short-title.md`.
+- Before stopping, add an entry at the top of [STATE.md](STATE.md).
+- Short factual sentences. At most 250 lines per file. Split by topic and link.
+
+## Code
+
+- Names explain the code. Comment only a non-obvious why.
+- No platform `cfg` unless unavoidable (ADR 0003), so every target builds the same code.
+- Parsers are pure functions over text, tested with fixtures.
+- A failing collector or source becomes a warning in the report, never a silent gap.
