@@ -1,29 +1,32 @@
-use super::run::command;
+use super::Host;
 use crate::model::{Package, PackageKind};
-use std::{fs, path::Path};
 
 const DPKG_FORMAT: &str =
     "${db:Status-Abbrev}\t${Package}\t${Version}\t${source:Package}\t${source:Version}\n";
 const RPM_FORMAT: &str = "%{NAME}\t%{EPOCHNUM}:%{VERSION}-%{RELEASE}\t%{SOURCERPM}\n";
 
-pub fn collect(packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
+pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
     let mut add = |found: Result<Vec<Package>, String>| match found {
         Ok(mut list) => packages.append(&mut list),
         Err(error) => warnings.push(error),
     };
-    if Path::new("/var/lib/dpkg/status").exists() {
-        add(command("dpkg-query", &["-W", "-f", DPKG_FORMAT]).map(|text| parse_dpkg(&text)));
+    if host.exists("/var/lib/dpkg/status") {
+        add(host
+            .run("dpkg-query", &["-W", "-f", DPKG_FORMAT])
+            .map(|text| parse_dpkg(&text)));
     }
-    if Path::new("/lib/apk/db/installed").exists() {
-        add(fs::read_to_string("/lib/apk/db/installed")
-            .map(|text| parse_apk(&text))
-            .map_err(|error| format!("apk database: {error}")));
+    if host.exists("/lib/apk/db/installed") {
+        add(host
+            .read("/lib/apk/db/installed")
+            .map(|text| parse_apk(&text)));
     }
-    if Path::new("/var/lib/pacman/local").exists() {
-        add(command("pacman", &["-Q"]).map(|text| parse_pacman(&text)));
+    if host.exists("/var/lib/pacman/local") {
+        add(host.run("pacman", &["-Q"]).map(|text| parse_pacman(&text)));
     }
-    if Path::new("/var/lib/rpm").exists() || Path::new("/usr/lib/sysimage/rpm").exists() {
-        add(command("rpm", &["-qa", "--qf", RPM_FORMAT]).map(|text| parse_rpm(&text)));
+    if host.exists("/var/lib/rpm") || host.exists("/usr/lib/sysimage/rpm") {
+        add(host
+            .run("rpm", &["-qa", "--qf", RPM_FORMAT])
+            .map(|text| parse_rpm(&text)));
     }
 }
 
