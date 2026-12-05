@@ -9,6 +9,14 @@ Code: `src/intel/nvd/`.
 3. `version.rs`: strip epoch, package release and VCS suffixes, then compare.
 4. `matching.rs`: apply ranges. Ranged data beats rangeless data for the same CVE.
 
+## Platforms and vendor text
+
+- `platform.rs` picks the database file (ADR 0008).
+- `prose.rs` reads "prior to X", "X and earlier" and `Linux(R595)` branches.
+- NVIDIA lists driver lines (GeForce, RTX, Tesla): mapped to `gpu_display_driver`.
+- Pacman package bases are extra candidate names.
+- A date shaped limit against a normal version is flagged `all-ver?`.
+
 ## MATCH column
 
 | Value | Meaning |
@@ -16,7 +24,7 @@ Code: `src/intel/nvd/`.
 | `advisory` | distribution, GHSA or OSV advisory |
 | `vendor` | product and vendor corroborated |
 | `name?` | product name only, may be an unrelated product |
-| `all-ver?` | the record gives no version bounds |
+| `all-ver?` | the record gives no usable version bounds |
 
 `--strict` drops the last two.
 
