@@ -39,5 +39,6 @@ rule; does not change the CLI's own output.
 
 - The binary grows by the bundle (about 200 KB) and `tiny_http`.
 - `web/dist` is generated output kept in git, like `Cargo.lock`.
+- The last report is memory only (user decision): a restart loses it.
 - Another local user on a shared host can still reach the port, but not the
   data without the token.
