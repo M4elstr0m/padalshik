@@ -34,6 +34,7 @@ fn purl_type(kind: PackageKind) -> &'static str {
         PackageKind::Pypi => "pypi",
         PackageKind::Npm => "npm",
         PackageKind::Cargo => "cargo",
+        PackageKind::Go => "golang",
         PackageKind::Dpkg => "deb",
         PackageKind::Rpm => "rpm",
         PackageKind::Brew | PackageKind::MacApp => "brew",
