@@ -1,5 +1,5 @@
 use super::{
-    intruder, overview, priorities,
+    overview, priorities,
     reach::{Reach, exposure_label},
     render::{Line, Screen, printable, table},
     severity::{Severity, is_weak},
@@ -40,6 +40,9 @@ pub(crate) const WIDTHS: [u16; 17] = [10, 18, 4, 5, 3, 3, 11, 4, 6, 7, 5, 7, 8, 
 pub(crate) const SIZED_TO_CONTENT: [usize; 3] = [9, 11, 15];
 pub(crate) const WIDEST: usize = 28;
 pub(crate) const NARROWEST_WITH_SUMMARY: u16 = 190;
+/// NEW, COND, AGE, MATCH: hidden unless `--verbose`. Removed highest index first
+/// so earlier indices stay valid as columns are dropped.
+const HIDDEN_BY_DEFAULT: [usize; 4] = [16, 10, 7, 5];
 
 pub fn findings(
     out: &mut impl Write,
@@ -47,13 +50,13 @@ pub fn findings(
     report: &Report,
     total: usize,
     limit: Option<usize>,
+    verbose: bool,
 ) -> io::Result<()> {
     overview::header(out, screen, report, total)?;
     if !report.findings.is_empty() {
         overview::bars(out, screen, &report.findings)?;
         writeln!(out)?;
         priorities::print(out, screen, &report.findings)?;
-        intruder::print(out, screen, &report.findings)?;
     }
     let shown = report.findings.len();
     let take = limit.unwrap_or(shown);
@@ -86,21 +89,33 @@ pub fn findings(
             columns -= 1;
             widths.truncate(columns);
         }
-        let lines: Vec<Line> = lines
+        let mut lines: Vec<Line> = lines
             .into_iter()
             .map(|mut line| {
                 line.cells.truncate(columns);
                 line
             })
             .collect();
-        table(out, screen, &HEADER[..columns], &widths, &lines)?;
+        let mut header: Vec<&str> = HEADER[..columns].to_vec();
+        if !verbose {
+            for index in HIDDEN_BY_DEFAULT.into_iter().filter(|i| *i < columns) {
+                header.remove(index);
+                widths.remove(index);
+                for line in &mut lines {
+                    line.cells.remove(index);
+                }
+            }
+        }
+        table(out, screen, &header, &widths, &lines)?;
     }
     if take < shown {
         writeln!(out, "... {} more hidden by --limit", shown - take)?;
     }
-    unchecked::print(out, screen, &report.unmatched)?;
-    for warning in &report.warnings {
-        screen.line(out, vec!["! ".yellow().bold(), printable(warning).yellow()])?;
+    if verbose {
+        unchecked::print(out, screen, &report.unmatched)?;
+        for warning in &report.warnings {
+            screen.line(out, vec!["! ".yellow().bold(), printable(warning).yellow()])?;
+        }
     }
     Ok(())
 }
