@@ -32,8 +32,11 @@ the host.
 
 Distribution sources above only complement NVD (ADR 0009). Language packages
 (PyPI, npm, crates.io, Go): OSV. Go modules are read from binaries' own
-embedded build info (`readelf -x .go.buildinfo`, Linux/ELF only, Go 1.18+'s
-inline string format); Windows and macOS binaries are not covered this way.
+embedded build info, Go 1.18+'s inline string format (the same bytes in
+ELF, PE and Mach-O alike, just at different file offsets): `readelf -x
+.go.buildinfo` on Linux (local and remote); a direct magic-byte scan of the
+whole file on Windows and macOS, local scans only (no remote-safe raw byte
+read over WinRM/SSH's text channel yet, agent/QUESTIONS.md).
 
 ## Exploits and dates
 
@@ -43,5 +46,5 @@ OSV and distribution records.
 ## Not covered
 
 Microsoft MSRC and Apple security releases. Distribution data for Red Hat, Fedora,
-SUSE, NixOS. AppImages, hand-installed programs, gems. Go binaries on Windows
-and macOS (PE/Mach-O buildinfo sections, not yet parsed).
+SUSE, NixOS. AppImages, hand-installed programs, gems. Go binaries on a
+remote Windows or macOS host (`--host`), local scans on either are covered.

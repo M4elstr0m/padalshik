@@ -16,22 +16,39 @@ then modinfo wrapped in 16-byte sentinels), then the modinfo table's `dep`
 lines. Verified against a real `go build` binary (bytes captured with
 `readelf`, cross-checked against `go version -m`) and against this
 machine's real `/usr/bin`: 812 real module/version pairs, ~2.5s for a full
-inventory. Linux/ELF only, declared NOT covered (agent/SOURCES.md):
-Windows (PE), macOS (Mach-O), pre-1.18 Go (pointer-based, no inline strings).
+inventory. Shipped Linux/ELF only at first (see above for Windows/macOS);
+pre-1.18 Go (pointer-based, no inline strings) stays out of scope.
+
+## 2026-12-06: Go modules now cross-platform (Windows and macOS, local scans)
+
+Shipping Linux-only for this (above) broke the project's own non-negotiable
+cross-platform rule; caught on review. Fix: the buildinfo blob doesn't care
+about the container format. Cross-compiled a real test binary for
+`GOOS=windows`/`GOOS=darwin` and confirmed by direct inspection
+(`objdump`/`llvm-objdump`) that the same magic, header and encoding sits
+inside `.rdata` (PE) or a dedicated `__go_buildinfo` section (Mach-O), just
+at a different file offset than ELF's named section.
+
+`go_buildinfo::from_bytes` (new) runs the same decoder over a whole file's
+bytes, format-agnostic; confirmed against both cross-compiled binaries. The
+remaining gap is transport, not format: `Host::read_file` (new) is
+Local-only, no binary-safe way yet to pull raw bytes through
+`run`/`output`'s text channel for a remote Windows/macOS host (no
+PowerShell, ADR 0002; no writing on the remote host, the read-only rule).
+Declared, not silently skipped (SOURCES.md, QUESTIONS.md #13). Linux
+unchanged (local and remote, via `readelf`).
 
 ## 2026-12-06: CycloneDX SBOM + VEX export
 
 `scan --sbom FILE` writes a CycloneDX 1.6 document: every installed package
-as a component (`purl`, `bom-ref` keyed by `source_name@version` so it lines
-up with `Finding::package`/`installed` even where the display name differs,
-e.g. Debian), every finding as a `vulnerabilities` entry with a VEX
-`analysis` block derived from data already on hand: ruled-out findings are
-`not_affected`, distro-patched ones `resolved`, name-only or rangeless
-matches `in_triage`, everything else `exploitable` (a fix existing upstream
-doesn't change whether this installation is still vulnerable). No new
-dependency: built as a plain `serde_json::Value`, same as the rest of the
-report. `metadata.timestamp` and `serialNumber` are both spec-optional and
-left out rather than hand-rolling date formatting or UUIDs.
+as a component (`bom-ref` keyed by `source_name@version`, matching
+`Finding::package`/`installed` even where the display name differs, e.g.
+Debian), every finding as a `vulnerabilities` entry with a VEX `analysis`
+state derived from data already on hand (ruled-out → `not_affected`,
+distro-patched → `resolved`, name-only/rangeless → `in_triage`, else
+`exploitable`: a fix existing upstream doesn't change whether this
+installation is vulnerable). Plain `serde_json::Value`, no new dependency;
+`metadata.timestamp`/`serialNumber` are spec-optional and left out.
 
 ## 2026-12-06: fixed poppler-data wrongly inheriting poppler's CVEs
 
@@ -55,37 +72,27 @@ call: "useless"). `COND`, `NEW`, `AGE` and `MATCH` columns are now hidden
 unless `--verbose` is passed.
 
 `--verbose` also now gates the unmatched-items list and every coverage
-warning (root-only scope, partial EUVD/exploit-lookup coverage, etc.),
-hidden entirely by default. This knowingly cuts against CLAUDE.md's "never
-report an unchecked component as safe" rule: asked directly, with that
-conflict spelled out, the user chose full hiding over a compact always-on
-summary. Treat this as the current, deliberate exception to that rule, not
-an oversight; revisit if it turns out to hide something that mattered.
+warning, hidden entirely by default. Knowingly cuts against CLAUDE.md's
+"never report an unchecked component as safe" rule: asked directly, with
+the conflict spelled out, the user chose full hiding over an always-on
+summary. A deliberate exception, not an oversight; revisit if it hides
+something that mattered.
 
 ## 2026-12-05: removed the live report, made the progress bar determinate
 
-The user tried the live resizable report (below) and dropped it outright:
-"I don't want the live window redraw at all, lets just print it vanilla."
-Removed `report::live` and `report::live_draw`; `report::findings` prints
-once again, exactly as before ADR 0015 (ADR 0016).
+Added, then a day later removed outright on user call ("I don't want the
+live window redraw at all"), a live resizable report view (ADR 0015,
+reverted by ADR 0016); `report::findings` prints once, as before. Verified
+while it existed with a hand-written pty harness, not a screenshot
+(`pty.fork` + a small ANSI-to-grid renderer).
 
-Kept and improved the scan progress view, per the same message: it was
-showing a phase name and a running "found so far" count with no sense of
-how much work was left. `Progress` gained `phase(name, total)`/`step()`;
-the NVD match loop (one step per installed package), the EUVD lookup loop
-and the public-exploit lookup loop now report a real current/total, and
-`report::busy` renders `[####----] current/total` when a phase has one.
-Phases without a counted loop (language packages, distro advisories,
-KEV/EPSS enrichment) still just show their name, as before.
-
-## 2026-12-05: live resizable report, scan progress animation (removed above)
-
-First added a live, resizable report view alongside the scan progress bar
-(ADR 0015), verified with a hand-written pty harness rather than a
-screenshot (`pty.fork` + a small ANSI-to-grid renderer, reading the real
-bytes written to a terminal). The live view itself was dropped the next
-day (see above); the progress bar and the pty-harness verification method
-are the lasting parts of this entry.
+Kept and improved the scan progress view: it showed a phase name and a
+running "found so far" count with no sense of how much work was left.
+`Progress` gained `phase(name, total)`/`step()`; the NVD match loop, the
+EUVD lookup loop and the public-exploit lookup loop report a real
+current/total, and `report::busy` renders `[####----] current/total` when
+a phase has one. Uncounted phases (language packages, distro advisories,
+KEV/EPSS enrichment) still just show their name.
 
 ## 2026-12-05: fixed windows server 2008 r2 over winrm
 

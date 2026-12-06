@@ -53,6 +53,15 @@ fn decode_hex(hex: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
+/// Same decoder as `parse`, applied directly to a whole binary's own bytes
+/// instead of a `readelf` hex dump: Go's buildinfo blob is embedded
+/// identically regardless of container format (ELF, PE, Mach-O all carry
+/// the same magic, header and encoding, just at different file offsets),
+/// so a magic-byte scan over the raw file finds it on any platform.
+pub fn from_bytes(data: &[u8]) -> Vec<(String, String)> {
+    modules(data)
+}
+
 fn modules(data: &[u8]) -> Vec<(String, String)> {
     let Some(start) = data.windows(MAGIC.len()).position(|window| window == MAGIC) else {
         return Vec::new();
