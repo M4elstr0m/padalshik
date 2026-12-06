@@ -1,7 +1,9 @@
-use super::{Host, language_roots::roots};
+use super::{Host, go_buildinfo, language_roots::roots};
 use crate::model::{Package, PackageKind};
 use serde_json::Value;
 use std::collections::BTreeSet;
+
+const BATCH: usize = 200;
 
 type Found = BTreeSet<(u8, String, String)>;
 
@@ -24,12 +26,46 @@ pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<Stri
             cargo(&text, &mut found);
         }
     }
-    let kinds = [PackageKind::Pypi, PackageKind::Npm, PackageKind::Cargo];
+    if host.run("readelf", &["--version"]).is_ok() {
+        go(host, &roots.go_bin, &mut found);
+    } else {
+        warnings
+            .push("readelf is missing: Go binaries' bundled modules are NOT checked".to_owned());
+    }
+    let kinds = [
+        PackageKind::Pypi,
+        PackageKind::Npm,
+        PackageKind::Cargo,
+        PackageKind::Go,
+    ];
     packages.extend(
         found
             .iter()
             .map(|(kind, name, version)| Package::new(kinds[usize::from(*kind)], name, version)),
     );
+}
+
+fn go(host: &Host, directories: &[String], found: &mut Found) {
+    for directory in directories {
+        let Ok(names) = host.list(directory) else {
+            continue;
+        };
+        let paths: Vec<String> = names
+            .iter()
+            .map(|name| format!("{directory}/{name}"))
+            .collect();
+        for batch in paths.chunks(BATCH) {
+            // A lone path doesn't trigger readelf's multi-file "File: " headers;
+            // a harmless extra argument guarantees they are always printed.
+            let mut arguments = vec!["-x", ".go.buildinfo"];
+            arguments.extend(batch.iter().map(String::as_str));
+            arguments.push("/dev/null");
+            let output = host.output("readelf", &arguments);
+            for (_path, module, version) in go_buildinfo::parse(&output) {
+                found.insert((3, module, version));
+            }
+        }
+    }
 }
 
 fn python(entries: &[String], found: &mut Found) {

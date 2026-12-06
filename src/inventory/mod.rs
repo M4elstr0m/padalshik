@@ -1,5 +1,6 @@
 mod apps;
 mod exposure;
+mod go_buildinfo;
 mod host;
 mod language;
 mod language_roots;
