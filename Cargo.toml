@@ -17,6 +17,8 @@ terminal_size = "0.4"
 tokio = { version = "1", features = ["rt"] }
 winrm-rs = "2"
 ureq = { version = "3", features = ["json"] }
+tiny_http = "0.12.0"
+getrandom = "0.2"
 
 [patch.crates-io]
 winrm-rs = { path = "vendor/winrm-rs" }
