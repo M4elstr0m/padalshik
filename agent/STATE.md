@@ -25,8 +25,9 @@ token screen, rejected target), plus `curl` for the 401, 421 and 405 paths.
 Not verified: Windows and macOS hosts, a remote ssh scan from the page,
 browsers other than the built-in one, a screen reader.
 
-Design call worth revisiting: the report lives in memory only, so a server
-restart loses it (agent/QUESTIONS.md #14).
+Decided by the user: the report lives in memory only, so a server restart
+loses it. It holds every unpatched CVE on the host and is never written to
+disk, not even to the cache.
 
 ## 2026-12-06: Go module locations, a real crash fixed, CSV shows everything
 

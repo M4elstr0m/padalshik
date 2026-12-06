@@ -24,5 +24,3 @@
     PowerShell per ADR 0002, no writing on the remote host per the
     read-only rule)? Needed to lift that one limit; low priority until
     someone actually scans Go binaries remotely on either platform.
-14. Should the web UI keep its last report on disk so it survives a restart?
-    It holds every unpatched CVE on the host. Default: no, memory only.
