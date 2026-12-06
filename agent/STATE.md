@@ -1,5 +1,33 @@
 # State (newest first)
 
+## 2026-12-06: local web UI (`cve-finder server`)
+
+ADR 0017. A searchable findings table in a browser, with NVD, pocindex,
+OSV and exploit-repo links per row, a detail pane, a scan launcher with live
+progress, and a Coverage tab holding everything the terminal report hides
+by default (warnings, unchecked items), so the UI never looks cleaner than
+the scan was. Obsidian-dark styling, React 19 and Tailwind 4 built with
+esbuild into `web/dist` (committed, embedded with `include_bytes!`; 246 KB
+JS, 21 KB CSS, about 82 KB gzipped). The table is windowed (about 40 DOM
+rows for 800+ findings) and searches CVE, package, versions, paths and
+summaries; the `LOCATIONS` data from the Go work is searchable and shown.
+
+Security, since the data is every unpatched CVE on a host and the page can
+start scans: loopback only, no `--bind`; a random per-run token in the URL
+fragment (never in logs or `Referer`) required on every `/api` call, compared
+in constant time; a `Host` check against DNS rebinding; a strict CSP; ssh
+targets typed into the page are validated (no leading `-`, no shell
+characters), WinRM refused (it prompts on the terminal).
+
+Verified for real: scanned this machine from the browser (846 findings,
+progress bar, detail pane, Go `LOCATIONS` search, sort, Coverage, stale
+token screen, rejected target), plus `curl` for the 401, 421 and 405 paths.
+Not verified: Windows and macOS hosts, a remote ssh scan from the page,
+browsers other than the built-in one, a screen reader.
+
+Design call worth revisiting: the report lives in memory only, so a server
+restart loses it (agent/QUESTIONS.md #14).
+
 ## 2026-12-06: Go module locations, a real crash fixed, CSV shows everything
 
 User question that started this: given a vulnerable `golang.org/x/crypto`,
@@ -117,58 +145,25 @@ running count with no sense of how much work was left. `Progress` gained
 public-exploit lookup loops report a real current/total, and
 `report::busy` renders `[####----] current/total` when a phase has one.
 
-## 2026-12-05: fixed windows server 2008 r2 over winrm
+## 2026-12-05: windows over winrm verified, two real bugs fixed
 
-The crash reported at the end of the previous session ("missing element:
-ShellId") was a real, fixable bug in the `winrm-rs` dependency, not a
-protocol the server doesn't speak: it answers Create Shell with an older
-WS-Transfer body, the id given as a selector rather than an element. Vendored
-the crate and patched the parser (ADR 0014).
+Agentless Windows (`--host winrm://`, `winrm+http://`) and pocindex.io
+exploit links were verified against real VMs (`dockur/windows`): Windows 11
+(build 26100.1742), 5 apps identified, 5691 findings, 46 KEV, build
+comparison correct; Windows Server 2008 R2 (`cvf-win2008`), 3 packages, 1130
+findings.
 
-Verified against the real `cvf-win2008` VM: inventory and scan both work now
-(3 packages, 2 checked, 1130 findings, 3 KEV). Windows 11 re-checked
-unaffected (still 5691 findings, 46 KEV).
+Two real bugs came out of it. Server 2008 R2 answers Create Shell with an
+older WS-Transfer body (id as a selector), which broke `winrm-rs`: vendored
+and patched (ADR 0014). A cache built before the `published` column made
+every NVD finding enrich to empty with no warning, because `details.rs`
+reads a fixed field count: fixed with a cache `schema-version` file (ADR 0013).
 
-Found while verifying: the Windows OS itself (not its apps) is still not
-checked on this VM, because pre-Windows-10 systems are versioned in NVD by
-service pack and edition, not by build number like `windows_os.rs` expects.
-Separate, open task (agent/QUESTIONS.md).
-
-The Windows 11 container and its volume were removed at the user's request
-(the ISO is not kept). `cvf-win2008` is still running for this verification;
-remove with `docker rm -f cvf-win2008 && docker volume rm cvf-win2008-storage`.
-
-## 2026-12-05: fixed a silent stale-cache bug, re-verified windows 11
-
-Found while re-testing: a cache built before the `published` column (ADR 0012)
-made every NVD-sourced finding enrich to null/empty (cvss, vector, weaknesses,
-summary, known_since) with no warning, because `details.rs` reads a fixed
-field count. Fixed with a cache `schema-version` file (ADR 0013); a mismatch
-now fails like a missing cache, with the existing "run `update`" warning.
-
-Re-verified Windows 11 after the fix, real data this time: 4 identified, 1 no
-record, 5691 shown findings, 46 KEV, CVSS and kind populated for nearly all
-(`unknown` kind down to 860 of 5691). 3 Firefox CVEs correctly ruled out
-("only affects android"). Oldest open: 1444 days (a Firefox CVE).
-
-## 2026-12-05: public exploits, exposure age, agentless windows
-
-Done: pocindex.io exploit links (one per CVE, most starred, polite rate),
-exposure age and oldest-open header line, `--host winrm://` and `winrm+http://`.
-
-Verified against real VMs (`dockur/windows` in Docker, KVM):
-- Windows 11 (build 26100.1742): inventory and scan over `winrm+http`, 5 apps
-  identified, 5691-5694 findings, 46 KEV, Windows build comparison correct
-  (confirmed a listed fix build above the installed one). `net user` initially
-  came back empty; fixed (ADR: read its output regardless of exit code).
-- Windows Server 2008 R2: WinRM enabled and reachable, but `winrm-rs` cannot
-  parse its SOAP responses (`missing element: ShellId`). Documented as
-  unsupported, not silently wrong.
-- pocindex.io: CVE-2021-44228 and others returned the correct top repository.
-
-NOT verified: EUVD as the public exploit source was not used (pocindex only);
-a persistent winrm shell (every command opens a fresh one); winrm over real
-HTTPS with a certificate; SSH to a real (non-container) host.
+Still open: pre-Windows-10 systems are versioned in NVD by service pack and
+edition, not build number, so the Windows OS itself is unchecked on 2008 R2
+(QUESTIONS.md #12). NOT verified: winrm over real HTTPS with a certificate,
+a persistent winrm shell, SSH to a real non-container host. The container may
+still run: `docker rm -f cvf-win2008 && docker volume rm cvf-win2008-storage`.
 
 ## 2026-12-05: item status, flaw type, applicability
 

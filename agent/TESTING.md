@@ -61,3 +61,12 @@ An `nvidia-utils` `595.58.03-1` inventory must report `CVE-2026-47489`.
 ## Changing version comparison
 
 Compare against `vercmp` from pacman with many random pairs before merging.
+
+## Web UI
+
+`cargo run --release -- server`, open the printed URL. After touching
+`web/src`, run `cd web && npm ci && npm run build` and rebuild the binary:
+`web/dist` is what gets embedded. For a quick check without a real scan,
+serve a saved `/api/report` JSON and `/api/status` from a throwaway script
+next to `web/dist`. The server must answer: 401 without the token, 421 for
+a wrong `Host`, 405 for `POST /app.js`, 400 for a target starting with `-`.
