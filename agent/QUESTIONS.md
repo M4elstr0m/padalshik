@@ -19,3 +19,8 @@
 9. Is there a reachable machine (and which OS) to test `--host` for real?
 8. Run with `sudo` to include `/root` and other users' homes? Default: your choice per
    scan, the tool only warns.
+13. A binary-safe way to read raw file bytes on a remote Windows or macOS
+    host, for Go module detection (`host.read_file` is Local-only; no
+    PowerShell per ADR 0002, no writing on the remote host per the
+    read-only rule)? Needed to lift that one limit; low priority until
+    someone actually scans Go binaries remotely on either platform.
