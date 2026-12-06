@@ -126,3 +126,56 @@ fn vulnerability(finding: &Finding) -> Value {
         "analysis": analysis(finding),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::intel::finding::Confidence;
+
+    fn finding(cve: &str) -> Finding {
+        Finding {
+            cve: cve.to_owned(),
+            package: "poppler".to_owned(),
+            installed: "20.09.0".to_owned(),
+            ..Finding::default()
+        }
+    }
+
+    #[test]
+    fn ref_matches_source_name_not_display_name() {
+        let package = Package {
+            kind: PackageKind::Dpkg,
+            name: "libpoppler-dev".to_owned(),
+            version: "20.09.0".to_owned(),
+            source_name: "poppler".to_owned(),
+            source_version: "20.09.0".to_owned(),
+            vendor: None,
+        };
+        let component = component(&package);
+        assert_eq!(component["bom-ref"], "poppler@20.09.0");
+        let vulnerability = vulnerability(&finding("CVE-2021-30860"));
+        assert_eq!(vulnerability["affects"][0]["ref"], "poppler@20.09.0");
+    }
+
+    #[test]
+    fn a_ruled_out_finding_is_not_affected() {
+        let mut finding = finding("CVE-2021-30860");
+        finding.ruled_out = Some("needs a login shell, this host has none".to_owned());
+        assert_eq!(analysis(&finding)["state"], "not_affected");
+    }
+
+    #[test]
+    fn a_name_only_match_is_in_triage() {
+        let mut finding = finding("CVE-2021-30860");
+        finding.confidence = Confidence::NameOnly;
+        assert_eq!(analysis(&finding)["state"], "in_triage");
+    }
+
+    #[test]
+    fn classifies_cvss_methods() {
+        assert_eq!(method(Some("CVSS:3.1/AV:N")), "CVSSv31");
+        assert_eq!(method(Some("CVSS:4.0/AV:N")), "CVSSv4");
+        assert_eq!(method(Some("AV:L/AC:L/Au:N")), "CVSSv2");
+        assert_eq!(method(None), "other");
+    }
+}
