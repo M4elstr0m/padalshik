@@ -8,6 +8,7 @@ mod pixelart;
 mod priorities;
 mod reach;
 mod render;
+pub mod sbom;
 mod severity;
 mod unchecked;
 

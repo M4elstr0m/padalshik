@@ -79,6 +79,11 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
     }
     let total = report.findings.len();
     report.hidden = options.filter.apply(&mut report.findings);
+    if let Some(path) = &options.sbom {
+        let bom = report::sbom::cyclonedx(&inventory, &report);
+        fs::write(path, serde_json::to_string_pretty(&bom)?)
+            .with_context(|| format!("cannot write {}", path.display()))?;
+    }
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
     } else {

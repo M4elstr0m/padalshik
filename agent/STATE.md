@@ -1,5 +1,19 @@
 # State (newest first)
 
+## 2026-12-06: CycloneDX SBOM + VEX export
+
+`scan --sbom FILE` writes a CycloneDX 1.6 document: every installed package
+as a component (`purl`, `bom-ref` keyed by `source_name@version` so it lines
+up with `Finding::package`/`installed` even where the display name differs,
+e.g. Debian), every finding as a `vulnerabilities` entry with a VEX
+`analysis` block derived from data already on hand: ruled-out findings are
+`not_affected`, distro-patched ones `resolved`, name-only or rangeless
+matches `in_triage`, everything else `exploitable` (a fix existing upstream
+doesn't change whether this installation is still vulnerable). No new
+dependency: built as a plain `serde_json::Value`, same as the rest of the
+report. `metadata.timestamp` and `serialNumber` are both spec-optional and
+left out rather than hand-rolling date formatting or UUIDs.
+
 ## 2026-12-06: fixed poppler-data wrongly inheriting poppler's CVEs
 
 Real false positive, found from the user's own scan: `poppler-data` (a pure
@@ -216,35 +230,9 @@ alone (the branch head does).
 
 ## 2026-12-05: first working version on `dev`
 
-Done: documentation system, git hooks, inventory (Linux, macOS, Windows), CVE scan
-(Debian, Raspberry Pi OS, Ubuntu, Alpine, Rocky, AlmaLinux, Arch and derivatives),
-KEV, EPSS, CVSS, filters, table and JSON output. `main` holds only the first commit.
-
-Verified:
-- `fmt`, `clippy -D warnings`, 15 unit tests.
-- Real `inventory` and `scan` on one host (Arch derivative, x86_64).
-- Live matching with hand-written inventories: debian 11/12, raspbian 12,
-  ubuntu 22.04, alpine 3.18, almalinux 9, rocky 9, unsupported fedora exits 2.
-- `vercmp` port agreed with pacman on 20000 random pairs (one-off run).
-
-NOT verified:
-- Collectors on real Debian, Ubuntu, Alpine, RPM, Raspberry Pi, macOS or Windows.
-  The dpkg, apk, rpm, macOS and Windows parsers only saw hand-written fixtures.
-- Builds for any target other than x86_64 Linux glibc.
-- Behaviour behind a proxy or on a slow link.
-
-Known weaknesses:
-- No CVE source for Windows, macOS, Red Hat, Fedora, CentOS, SUSE (see SOURCES).
-- Only distribution packages are checked. No third party apps, no language packages.
-- Arch tracker has stale open entries (example: openssl `CVE-2022-2068`).
-- Debian and Ubuntu results include unfixed and low urgency CVEs. `--fixable` helps.
-- Running services and users are listed but not correlated with findings.
-- The kernel is matched by installed packages, not by the running kernel.
-- No cache: every scan downloads everything again.
-
-Next, in suggested order:
-1. Container tests for the Linux collectors.
-2. Static release builds and CI.
-3. Windows source (MSRC) and macOS source.
-4. Red Hat, Fedora, SUSE.
-5. Cache, running kernel check, language packages, hardening checks.
+First cut: documentation system, git hooks, inventory (Linux, macOS, Windows),
+CVE scan (Debian, Raspberry Pi OS, Ubuntu, Alpine, Rocky, AlmaLinux, Arch and
+derivatives), KEV, EPSS, CVSS, filters, table and JSON output. Most of that
+era's open weaknesses (no cache, no language packages, Windows/macOS sources,
+Red Hat family) are resolved by later entries above; see git history for the
+detail this entry used to carry.

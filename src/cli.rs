@@ -68,4 +68,7 @@ pub struct Scan {
     /// Directory holding the data downloaded by `update`
     #[arg(long, value_name = "DIRECTORY")]
     pub cache: Option<PathBuf>,
+    /// Write a CycloneDX 1.6 SBOM, with a VEX analysis per finding, to this file
+    #[arg(long, value_name = "FILE")]
+    pub sbom: Option<PathBuf>,
 }
