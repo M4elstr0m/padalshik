@@ -46,4 +46,15 @@ impl Dictionary {
             .map(|products| products.iter().cloned().collect())
             .unwrap_or_default()
     }
+
+    #[cfg(test)]
+    pub fn stub(home: &str, vendor: &str, product: &str) -> Self {
+        let mut dictionary = Self::default();
+        dictionary
+            .homepages
+            .entry(home.to_owned())
+            .or_default()
+            .insert((vendor.to_owned(), product.to_owned()));
+        dictionary
+    }
 }

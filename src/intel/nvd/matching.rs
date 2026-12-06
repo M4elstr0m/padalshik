@@ -35,6 +35,7 @@ pub fn scan(
         .flat_map(|p| names::candidates(p))
         .map(|candidate| candidate.product)
         .collect();
+    let claimed_by_name = wanted.clone();
     let homepages = packages
         .iter()
         .filter_map(|p| p.vendor.as_deref().and_then(dictionary::homepage))
@@ -58,7 +59,7 @@ pub fn scan(
                 .then_some(())
                 .ok_or(Reason::Unrecorded)
         } else {
-            match_package(&index, &dictionary, package, &mut found)
+            match_package(&index, &dictionary, package, &claimed_by_name, &mut found)
         };
         if let Err(reason) = known {
             unmatched.push(Unmatched {
@@ -98,6 +99,7 @@ fn match_package(
     index: &Index,
     dictionary: &Dictionary,
     package: &Package,
+    claimed_by_name: &HashSet<String>,
     found: &mut Found,
 ) -> Result<(), Reason> {
     let released = matches!(
@@ -110,7 +112,15 @@ fn match_package(
     }
     let hint = package.vendor.as_deref().unwrap_or_default();
     let mut candidates = names::candidates(package);
-    let by_homepage = dictionary.by_homepage(package.vendor.as_deref());
+    let own: HashSet<&str> = candidates.iter().map(|c| c.product.as_str()).collect();
+    // A homepage shared with a sibling package (poppler / poppler-data, same
+    // upstream site) must not hand that sibling's own product name to us: it
+    // already names it directly, so only an unclaimed product may cross over.
+    let by_homepage: Vec<(String, String)> = dictionary
+        .by_homepage(package.vendor.as_deref())
+        .into_iter()
+        .filter(|(_, product)| own.contains(product.as_str()) || !claimed_by_name.contains(product))
+        .collect();
     let mut identified = !by_homepage.is_empty();
     candidates.extend(by_homepage.into_iter().map(|(vendor, product)| Candidate {
         product,
@@ -148,5 +158,44 @@ fn match_package(
         Ok(())
     } else {
         Err(Reason::Unrecorded)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::identity::Dictionary;
+    use super::*;
+
+    fn package(name: &str, version: &str, homepage: &str) -> Package {
+        let mut package = Package::new(PackageKind::Pacman, name, version);
+        package.vendor = Some(homepage.to_owned());
+        package
+    }
+
+    #[test]
+    fn a_shared_homepage_does_not_hand_a_sibling_its_product() {
+        let mut index = Index::new();
+        index.insert(
+            "poppler".to_owned(),
+            vec![Entry {
+                cve: "CVE-2021-30860".to_owned(),
+                vendor: "freedesktop".to_owned(),
+                to: Some("21.01.0".to_owned()),
+                ..Entry::default()
+            }],
+        );
+        let dictionary = Dictionary::stub("poppler.freedesktop.org", "freedesktop", "poppler");
+        let claimed: HashSet<String> = ["poppler".to_owned()].into_iter().collect();
+        let mut found = Found::new();
+        let homepage = "https://poppler.freedesktop.org/";
+
+        let poppler = package("poppler", "20.09.0", homepage);
+        assert!(match_package(&index, &dictionary, &poppler, &claimed, &mut found).is_ok());
+        assert_eq!(found.len(), 1);
+
+        let poppler_data = package("poppler-data", "0.4.12", homepage);
+        let outcome = match_package(&index, &dictionary, &poppler_data, &claimed, &mut found);
+        assert!(matches!(outcome, Err(Reason::Unrecorded)));
+        assert_eq!(found.len(), 1);
     }
 }
