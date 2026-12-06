@@ -26,11 +26,21 @@ pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<Stri
             cargo(&text, &mut found);
         }
     }
-    if host.run("readelf", &["--version"]).is_ok() {
-        go(host, &roots.go_bin, &mut found);
+    if host.family() == "linux" {
+        if host.run("readelf", &["--version"]).is_ok() {
+            go_elf(host, &roots.go_bin, &mut found);
+        } else {
+            let note = "readelf is missing: Go binaries' bundled modules are NOT checked";
+            warnings.push(note.to_owned());
+        }
+    } else if matches!(host, Host::Local) {
+        go_local(host, &roots.go_bin, &mut found);
     } else {
-        warnings
-            .push("readelf is missing: Go binaries' bundled modules are NOT checked".to_owned());
+        let note = format!(
+            "Go binaries' bundled modules are NOT checked on a remote {} host",
+            host.family()
+        );
+        warnings.push(note);
     }
     let kinds = [
         PackageKind::Pypi,
@@ -45,7 +55,7 @@ pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<Stri
     );
 }
 
-fn go(host: &Host, directories: &[String], found: &mut Found) {
+fn go_elf(host: &Host, directories: &[String], found: &mut Found) {
     for directory in directories {
         let Ok(names) = host.list(directory) else {
             continue;
@@ -62,6 +72,28 @@ fn go(host: &Host, directories: &[String], found: &mut Found) {
             arguments.push("/dev/null");
             let output = host.output("readelf", &arguments);
             for (_path, module, version) in go_buildinfo::parse(&output) {
+                found.insert((3, module, version));
+            }
+        }
+    }
+}
+
+/// Windows (PE) and macOS (Mach-O) local scans only: Go's buildinfo blob is
+/// embedded the same way in every container format, so a whole-file magic
+/// scan works on either, but there is no remote-safe way to read raw bytes
+/// over `run`/`output`'s text channel (see `Host::read_file`), and no
+/// `readelf`-equivalent native tool to read just the section's bytes either.
+fn go_local(host: &Host, directories: &[String], found: &mut Found) {
+    for directory in directories {
+        let Ok(names) = host.list(directory) else {
+            continue;
+        };
+        for name in names {
+            let path = format!("{directory}/{name}");
+            let Some(data) = host.read_file(&path) else {
+                continue;
+            };
+            for (module, version) in go_buildinfo::from_bytes(&data) {
                 found.insert((3, module, version));
             }
         }

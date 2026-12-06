@@ -70,6 +70,18 @@ impl Host {
         }
     }
 
+    /// Raw bytes of a local file, for formats that cannot be read as text
+    /// (an executable's own binary content). Local only: there is no
+    /// binary-safe transport over `run`/`output`'s text channel for a
+    /// remote host, so `Ssh`/`Winrm` return `None` rather than risk
+    /// corrupting what they read.
+    pub fn read_file(&self, path: &str) -> Option<Vec<u8>> {
+        match self {
+            Self::Local => std::fs::read(path).ok(),
+            Self::Ssh(_) | Self::Winrm(_) => None,
+        }
+    }
+
     pub fn read(&self, path: &str) -> Result<String, String> {
         match self {
             Self::Local => local::read(path),
