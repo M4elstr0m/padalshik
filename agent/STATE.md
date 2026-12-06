@@ -1,5 +1,24 @@
 # State (newest first)
 
+## 2026-12-06: Go modules, read from binaries' own embedded build info
+
+JS, Python and Rust were already covered (npm, PyPI, crates.io via OSV); Go
+was the real gap. Go binaries are statically linked, so there is no
+`node_modules`-style directory: the only dependency list is the one the
+linker embedded in the binary (what `go version -m` prints).
+
+Read via `readelf -x .go.buildinfo <paths...>` (batched like `exposure.rs`'s
+`owners()`) over the usual bin directories, parsed in
+`inventory/go_buildinfo.rs`: `\xff Go buildinf:` magic, a 32-byte header
+(16 bytes magic/pointer-size/flags, 16 reserved padding before the inline
+strings start, easy to get wrong), two length-prefixed strings (version,
+then modinfo wrapped in 16-byte sentinels), then the modinfo table's `dep`
+lines. Verified against a real `go build` binary (bytes captured with
+`readelf`, cross-checked against `go version -m`) and against this
+machine's real `/usr/bin`: 812 real module/version pairs, ~2.5s for a full
+inventory. Linux/ELF only, declared NOT covered (agent/SOURCES.md):
+Windows (PE), macOS (Mach-O), pre-1.18 Go (pointer-based, no inline strings).
+
 ## 2026-12-06: CycloneDX SBOM + VEX export
 
 `scan --sbom FILE` writes a CycloneDX 1.6 document: every installed package
@@ -19,17 +38,15 @@ left out rather than hand-rolling date formatting or UUIDs.
 Real false positive, found from the user's own scan: `poppler-data` (a pure
 encoding-tables package, pinned at 0.4.12 upstream) was matched against
 every CVE actually filed against `poppler` (the library, now at 26.11.0),
-because both share the exact same upstream homepage
-(`poppler.freedesktop.org`) and only `poppler-data` lacked a direct NVD
-product of its own. `matching.rs`'s homepage fallback picked up `poppler` as
-a substitute product for `poppler-data` too, with real CVE data then
-inheriting that package's vendor-corroborated "vendor" confidence.
+because both share one upstream homepage (`poppler.freedesktop.org`) and
+only `poppler-data` lacked a direct NVD product of its own; `matching.rs`'s
+homepage fallback picked up `poppler` as a substitute, inheriting its
+vendor-corroborated confidence along with its whole CVE history.
 
 Fixed in `match_package` (`matching.rs`): a homepage-derived candidate is
 now dropped when a different installed package already claims that product
-by name directly. `poppler` still matches `poppler` as before;
-`poppler-data` now correctly falls back to unrecorded. Covered by a
-regression test reproducing the exact pair.
+by name directly. `poppler` still matches `poppler`; `poppler-data` now
+correctly falls back to unrecorded. Covered by a regression test.
 
 ## 2026-12-06: default output trimmed, --verbose added
 
@@ -61,26 +78,14 @@ and the public-exploit lookup loop now report a real current/total, and
 Phases without a counted loop (language packages, distro advisories,
 KEV/EPSS enrichment) still just show their name, as before.
 
-## 2026-12-05: live resizable report, scan progress animation
+## 2026-12-05: live resizable report, scan progress animation (removed above)
 
-Added, by direct user request (reversing part of the original non-interactive
-rule, ADR 0015): a scan progress view (shield animation, live CVE count) and,
-after the scan, a live report that redraws on resize and scrolls until `q`,
-staying in the terminal's normal history rather than vanishing like the
-alternate screen would.
-
-Found and fixed while verifying (a user screenshot showed garbled, overlapping
-text): old terminal content bleeding through blank cells (fixed: clear with
-`Purge`, not just `ClearType::All`); a stale layout fragment surviving some
-resizes (fixed: clear on every resize, not just a width shrink); the findings
-table overlapping itself below the width it was built for (fixed: the same
-narrow-terminal column drop the static report uses, now recomputed live).
-
-Verified with a pty harness (`pty.fork` + a small hand-written ANSI-to-grid
-renderer), not a screenshot: reads the real bytes the binary writes to a
-terminal, including after a simulated resize and after `q`. Not verified in
-an actual GUI terminal emulator (Xvfb/Konsole were unreliable in this sandbox
-this session); the user's own terminal is the next real test.
+First added a live, resizable report view alongside the scan progress bar
+(ADR 0015), verified with a hand-written pty harness rather than a
+screenshot (`pty.fork` + a small ANSI-to-grid renderer, reading the real
+bytes written to a terminal). The live view itself was dropped the next
+day (see above); the progress bar and the pty-harness verification method
+are the lasting parts of this entry.
 
 ## 2026-12-05: fixed windows server 2008 r2 over winrm
 

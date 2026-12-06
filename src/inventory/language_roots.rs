@@ -5,10 +5,13 @@ pub struct Roots {
     pub python: Vec<String>,
     pub node: Vec<String>,
     pub cargo: Vec<String>,
+    pub go_bin: Vec<String>,
 }
 
 pub fn roots(host: &Host, warnings: &mut Vec<String>) -> Roots {
     let mut roots = Roots::default();
+    roots.go_bin.push("/usr/bin".to_owned());
+    roots.go_bin.push("/usr/local/bin".to_owned());
     let mut prefixes = vec!["/usr/local/lib", "/opt/homebrew/lib"];
     if host.exists("/var/lib/pacman/local") {
         prefixes.push("/usr/lib");
@@ -44,6 +47,8 @@ pub fn roots(host: &Host, warnings: &mut Vec<String>) -> Roots {
             .node
             .push(format!("{home}/AppData/Roaming/npm/node_modules"));
         roots.cargo.push(format!("{home}/.cargo/.crates.toml"));
+        roots.go_bin.push(format!("{home}/go/bin"));
+        roots.go_bin.push(format!("{home}/.local/bin"));
     }
     roots
 }

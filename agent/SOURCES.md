@@ -30,7 +30,10 @@ the host.
 - NVD yearly feeds, downloaded by `update`. See [MATCHING.md](MATCHING.md).
 - EUVD `euvdservices.enisa.europa.eu/api/`: `kev/dump`, `search?product=`.
 
-Distribution sources above only complement NVD (ADR 0009). Language packages: OSV.
+Distribution sources above only complement NVD (ADR 0009). Language packages
+(PyPI, npm, crates.io, Go): OSV. Go modules are read from binaries' own
+embedded build info (`readelf -x .go.buildinfo`, Linux/ELF only, Go 1.18+'s
+inline string format); Windows and macOS binaries are not covered this way.
 
 ## Exploits and dates
 
@@ -40,4 +43,5 @@ OSV and distribution records.
 ## Not covered
 
 Microsoft MSRC and Apple security releases. Distribution data for Red Hat, Fedora,
-SUSE, NixOS. AppImages, hand-installed programs, Go binaries, gems.
+SUSE, NixOS. AppImages, hand-installed programs, gems. Go binaries on Windows
+and macOS (PE/Mach-O buildinfo sections, not yet parsed).

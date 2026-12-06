@@ -44,6 +44,7 @@ pub enum PackageKind {
     Pypi,
     Npm,
     Cargo,
+    Go,
     OperatingSystem,
     Nix,
 }

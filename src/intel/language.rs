@@ -1,13 +1,19 @@
 use super::{finding::Report, http::Http, osv};
 use crate::model::{Package, PackageKind};
 
-const KINDS: [PackageKind; 3] = [PackageKind::Pypi, PackageKind::Npm, PackageKind::Cargo];
+const KINDS: [PackageKind; 4] = [
+    PackageKind::Pypi,
+    PackageKind::Npm,
+    PackageKind::Cargo,
+    PackageKind::Go,
+];
 
 pub fn ecosystem(kind: PackageKind) -> Option<&'static str> {
     match kind {
         PackageKind::Pypi => Some("PyPI"),
         PackageKind::Npm => Some("npm"),
         PackageKind::Cargo => Some("crates.io"),
+        PackageKind::Go => Some("Go"),
         _ => None,
     }
 }
