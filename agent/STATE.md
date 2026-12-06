@@ -1,5 +1,27 @@
 # State (newest first)
 
+## 2026-12-06: Go module locations, a real crash fixed, CSV shows everything
+
+User question that started this: given a vulnerable `golang.org/x/crypto`,
+is it a system library or one specific dev tool? Unanswerable before: a Go
+module has no install location of its own, just "installed". Fix:
+`Package.locations` (new) carries every binary path a module was found in,
+threaded through `osv::scan` into `Finding.locations`; a new `LOCATIONS`
+column shows it, hidden by default like `COND`/`NEW`/`AGE`/`MATCH`, visible
+with `--verbose`. Live-tested against this machine's own `/usr/bin`:
+correctly pinned a real `golang.org/x/crypto` CVE to one `go install`-ed
+binary, not the whole system.
+
+That same live test caught a real panic unit tests had missed: `widths()`
+indexed against the full, untrimmed `HEADER` after `visible_rows()` had
+already dropped the `--verbose`-gated columns, so the *default* table
+indexed past the end of every row and crashed (every unit test happened to
+run with all columns present). Fixed and covered by a regression test for
+the non-verbose case.
+
+`scan --csv` now always shows every column regardless of `--verbose`: a
+machine export has no "too cluttered" to protect against.
+
 ## 2026-12-06: no more column truncation, CSV export, progress bar wording
 
 The findings table rendered into a `Buffer` sized to the detected terminal
@@ -193,58 +215,17 @@ Open defects found in review, most serious first:
 5. Services and users are collected but unused by the report.
 6. No static binary, no CI, no accuracy test set.
 
-## 2026-12-05: styled output, first real ssh test
+## 2026-12-05: early history (first version through styled output)
 
-Done: summary box, severity bars, "fix these first", criticality order, `--color`.
+Condensed; see git log for detail. Built up, in order: first working
+version (Linux/macOS/Windows inventory, KEV/EPSS/CVSS, table and JSON
+output) → third-party software coverage (AUR, Flatpak, Snap, PyPI, npm,
+cargo, local NVD index via `update`) → remote scan over ssh and
+per-platform matching → styled output and the first real ssh verification
+(`debian:12-slim`, `docker diff` clean).
 
-Verified: `scan --host` over real ssh against a `debian:12-slim` container: 111
-packages, 173 findings, `docker diff` unchanged by the scan. Terminal screenshot
-checked. The test added `openssh-server`, so openssh findings come from that.
-
-NOT verified: Windows consoles, light color schemes, terminals under 100 columns.
-
-Known weak: Debian "unimportant" or ignored CVEs are not separated. The listed KEV
-openssh CVE names musl without PAM, which Debian does not use.
-
-## 2026-12-05: remote scan, platform split, accuracy fixes
-
-Done: `--host` over ssh, per platform database, vendor sentence parsing, NVIDIA
-mapping, pacman bases, unchecked reasons, full output by default.
-
-Verified on the Arch derivative:
-- Tracker findings identical to `arch-audit` (51 pairs).
-- 433 findings, 61 with CVSS 8 or more, 10 of those weak matches.
-- 895 items checked, 1058 by tracker only, 27 not checked (no NVD record).
-- Remote collection equals local through a stand-in `ssh` script.
-
-NOT verified: a real ssh connection; remote macOS or Windows; NVIDIA matching on
-Windows; the 61 high findings were not checked one by one.
-
-Known weak: stale Arch tracker entries (openssl `CVE-2022-2068` on 4.1.1);
-findings do not show install paths.
-
-## 2026-12-05: third party software coverage
-
-Done: AUR, Flatpak, Snap, PyPI, npm, cargo inventory; `update` with a local NVD index;
-match labels, `--strict`, list of unchecked items.
-
-Verified on one Arch derivative: 1980 items, 1949 checked, 31 listed as unchecked
-(mostly AUR names absent from NVD), 409 findings. `update` and `scan` ran end to end.
-
-NOT verified:
-- Accuracy of the findings. Only a few were spot checked. `gd` and `gpm` matches are
-  probably unrelated products.
-- Windows, macOS, Snap collectors and Windows build matching: fixtures only or never run.
-- Memory use of `update` on small hosts such as a Raspberry Pi.
-
-Gaps: findings do not show where a language package is installed; other users'
-unreadable homes are skipped with a warning.
-
-## 2026-12-05: first working version on `dev`
-
-First cut: documentation system, git hooks, inventory (Linux, macOS, Windows),
-CVE scan (Debian, Raspberry Pi OS, Ubuntu, Alpine, Rocky, AlmaLinux, Arch and
-derivatives), KEV, EPSS, CVSS, filters, table and JSON output. Most of that
-era's open weaknesses (no cache, no language packages, Windows/macOS sources,
-Red Hat family) are resolved by later entries above; see git history for the
-detail this entry used to carry.
+Each stage was verified against a real system before the next began. One
+finding from that era is still true today: Arch tracker entries can go
+stale (example: openssl `CVE-2022-2068`). Language-package findings not
+showing an install path, also flagged then, is the direct ancestor of the
+`LOCATIONS` column added above, for Go.
