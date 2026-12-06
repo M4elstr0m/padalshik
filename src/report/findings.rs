@@ -36,10 +36,6 @@ pub(crate) const HEADER: [&str; 18] = [
     "MATCH",
     "SUMMARY",
 ];
-pub(crate) const WIDTHS: [u16; 17] = [10, 18, 4, 5, 3, 3, 11, 4, 6, 7, 5, 7, 8, 5, 3, 8, 8];
-pub(crate) const SIZED_TO_CONTENT: [usize; 3] = [9, 11, 15];
-pub(crate) const WIDEST: usize = 28;
-pub(crate) const NARROWEST_WITH_SUMMARY: u16 = 190;
 /// NEW, COND, AGE, MATCH: hidden unless `--verbose`. Removed highest index first
 /// so earlier indices stay valid as columns are dropped.
 const HIDDEN_BY_DEFAULT: [usize; 4] = [16, 10, 7, 5];
@@ -82,30 +78,8 @@ pub fn findings(
                 " none listed".dark_gray(),
             ],
         )?;
-        let lines: Vec<Line> = rows.into_iter().map(line).collect();
-        let mut widths = widths(&lines);
-        let mut columns = HEADER.len();
-        if screen.width < NARROWEST_WITH_SUMMARY {
-            columns -= 1;
-            widths.truncate(columns);
-        }
-        let mut lines: Vec<Line> = lines
-            .into_iter()
-            .map(|mut line| {
-                line.cells.truncate(columns);
-                line
-            })
-            .collect();
-        let mut header: Vec<&str> = HEADER[..columns].to_vec();
-        if !verbose {
-            for index in HIDDEN_BY_DEFAULT.into_iter().filter(|i| *i < columns) {
-                header.remove(index);
-                widths.remove(index);
-                for line in &mut lines {
-                    line.cells.remove(index);
-                }
-            }
-        }
+        let (header, lines) = visible_rows(&rows, verbose);
+        let widths = widths(&lines);
         table(out, screen, &header, &widths, &lines)?;
     }
     if take < shown {
@@ -120,6 +94,23 @@ pub fn findings(
     Ok(())
 }
 
+/// One line per finding, header to match: both with the `--verbose`-gated
+/// columns dropped consistently, for any caller that renders a findings
+/// table (the human-readable one, the CSV one).
+pub(crate) fn visible_rows(findings: &[&Finding], verbose: bool) -> (Vec<&'static str>, Vec<Line>) {
+    let mut lines: Vec<Line> = findings.iter().copied().map(line).collect();
+    let mut header: Vec<&str> = HEADER.to_vec();
+    if !verbose {
+        for index in HIDDEN_BY_DEFAULT {
+            header.remove(index);
+            for line in &mut lines {
+                line.cells.remove(index);
+            }
+        }
+    }
+    (header, lines)
+}
+
 pub(crate) fn age_label(finding: &Finding) -> String {
     match finding.known_since.as_deref().and_then(age::days_since) {
         Some(days) => format!("{days}d"),
@@ -127,15 +118,22 @@ pub(crate) fn age_label(finding: &Finding) -> String {
     }
 }
 
+/// Every column as wide as its longest value, header included: nothing here
+/// is ever truncated. The terminal's own wrapping or horizontal scroll
+/// handles a table wider than the window, by design (CLAUDE.md: the report
+/// prints once, it does not reflow itself to the terminal's size).
 pub(crate) fn widths(lines: &[Line]) -> Vec<Constraint> {
-    let mut widths = WIDTHS;
-    for column in SIZED_TO_CONTENT {
-        let longest = lines.iter().map(|l| l.cells[column].0.chars().count());
-        let longest = longest.max().unwrap_or(0).min(WIDEST);
-        widths[column] = widths[column].max(longest as u16);
-    }
-    let fixed = widths.map(Constraint::Length);
-    fixed.into_iter().chain([Constraint::Fill(1)]).collect()
+    (0..HEADER.len())
+        .map(|column| {
+            let header = HEADER[column].chars().count();
+            let longest = lines
+                .iter()
+                .map(|l| l.cells[column].0.chars().count())
+                .max()
+                .unwrap_or(0);
+            Constraint::Length(header.max(longest) as u16)
+        })
+        .collect()
 }
 
 pub(crate) fn line(finding: &Finding) -> Line {
