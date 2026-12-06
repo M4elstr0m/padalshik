@@ -1,5 +1,6 @@
 mod ansi;
 pub mod busy;
+pub mod csv;
 pub mod filter;
 mod findings;
 pub mod inventory;

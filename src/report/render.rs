@@ -67,6 +67,10 @@ pub struct Line {
     pub cells: Vec<(String, Style)>,
 }
 
+/// Renders at the table's own natural width (every column's `Constraint`
+/// summed, plus the default one-space gap between columns), never at
+/// `screen.width`: a table wider than the terminal is the terminal's own
+/// wrapping or horizontal scroll to handle, not ours to truncate.
 pub fn table(
     out: &mut impl Write,
     screen: Screen,
@@ -75,6 +79,7 @@ pub fn table(
     lines: &[Line],
 ) -> io::Result<()> {
     let bold = Style::new().bold().underlined();
+    let width = natural_width(widths, header.len());
     let mut titles = Some(Row::new(header.iter().copied()).style(bold));
     for chunk in lines.chunks(CHUNK) {
         let rows = chunk.iter().map(|line| {
@@ -86,9 +91,23 @@ pub fn table(
         if let Some(titles) = titles.take() {
             table = table.header(titles);
         }
-        screen.widget(out, table, chunk.len() as u16 + top)?;
+        let area = Rect::new(0, 0, width, chunk.len() as u16 + top);
+        let mut buffer = Buffer::empty(area);
+        table.render(area, &mut buffer);
+        ansi::write(out, &buffer, screen.color)?;
     }
     Ok(())
+}
+
+fn natural_width(widths: &[Constraint], columns: usize) -> u16 {
+    let lengths: u16 = widths
+        .iter()
+        .map(|constraint| match constraint {
+            Constraint::Length(n) => *n,
+            _ => 0,
+        })
+        .sum();
+    lengths + columns.saturating_sub(1) as u16
 }
 
 pub fn printable(text: &str) -> String {

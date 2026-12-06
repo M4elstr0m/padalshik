@@ -1,42 +1,48 @@
 # State (newest first)
 
+## 2026-12-06: no more column truncation, CSV export, progress bar wording
+
+The findings table rendered into a `Buffer` sized to the detected terminal
+width, so a narrow terminal squeezed every column down, truncating values
+that fit their own column's nominal width fine (a CVE id cut to
+"CVE-2021-3"). Fixed: `findings::widths` sizes every column to its own
+longest value (header included, no cap); `render::table` renders at that
+natural total width, not `screen.width`. Wider than the terminal is now
+the terminal's own wrapping/scroll to handle, consistent with the report
+being a one-shot, non-redrawing print.
+
+Added `scan --csv`: the same findings (`--limit`, `--verbose` both still
+apply) as RFC 4180 on stdout, no file written. `findings::visible_rows`
+(new) factors out row/column selection so the human table and the CSV
+share it rather than drifting apart.
+
+Progress bar: "N found so far" → "N CVE found so far" (N alone read as a
+bare, unexplained number).
+
 ## 2026-12-06: Go modules, read from binaries' own embedded build info
 
 JS, Python and Rust were already covered (npm, PyPI, crates.io via OSV); Go
-was the real gap. Go binaries are statically linked, so there is no
-`node_modules`-style directory: the only dependency list is the one the
-linker embedded in the binary (what `go version -m` prints).
+was the real gap. Go binaries are statically linked: the only dependency
+list is the one the linker embedded in the binary (what `go version -m`
+prints), parsed in `inventory/go_buildinfo.rs` (`\xff Go buildinf:` magic,
+a 32-byte header, two length-prefixed strings, the modinfo table's `dep`
+lines). On Linux, read via `readelf -x .go.buildinfo <paths...>` (batched
+like `exposure.rs`'s `owners()`); verified against a real `go build` binary
+and against this machine's real `/usr/bin` (812 real pairs, ~2.5s).
 
-Read via `readelf -x .go.buildinfo <paths...>` (batched like `exposure.rs`'s
-`owners()`) over the usual bin directories, parsed in
-`inventory/go_buildinfo.rs`: `\xff Go buildinf:` magic, a 32-byte header
-(16 bytes magic/pointer-size/flags, 16 reserved padding before the inline
-strings start, easy to get wrong), two length-prefixed strings (version,
-then modinfo wrapped in 16-byte sentinels), then the modinfo table's `dep`
-lines. Verified against a real `go build` binary (bytes captured with
-`readelf`, cross-checked against `go version -m`) and against this
-machine's real `/usr/bin`: 812 real module/version pairs, ~2.5s for a full
-inventory. Shipped Linux/ELF only at first (see above for Windows/macOS);
-pre-1.18 Go (pointer-based, no inline strings) stays out of scope.
-
-## 2026-12-06: Go modules now cross-platform (Windows and macOS, local scans)
-
-Shipping Linux-only for this (above) broke the project's own non-negotiable
-cross-platform rule; caught on review. Fix: the buildinfo blob doesn't care
-about the container format. Cross-compiled a real test binary for
-`GOOS=windows`/`GOOS=darwin` and confirmed by direct inspection
-(`objdump`/`llvm-objdump`) that the same magic, header and encoding sits
-inside `.rdata` (PE) or a dedicated `__go_buildinfo` section (Mach-O), just
-at a different file offset than ELF's named section.
-
-`go_buildinfo::from_bytes` (new) runs the same decoder over a whole file's
-bytes, format-agnostic; confirmed against both cross-compiled binaries. The
-remaining gap is transport, not format: `Host::read_file` (new) is
+First shipped Linux-only, which broke the project's own non-negotiable
+cross-platform rule (caught on review, fixed same day). The buildinfo blob
+doesn't care about container format: cross-compiled real `GOOS=windows`/
+`GOOS=darwin` test binaries and confirmed by direct inspection
+(`objdump`/`llvm-objdump`) that the same bytes sit inside `.rdata` (PE) or
+a dedicated `__go_buildinfo` section (Mach-O), just at a different file
+offset. `go_buildinfo::from_bytes` (new) runs the same decoder over a whole
+file's bytes instead, confirmed against both cross-compiled binaries.
+Windows/macOS are local-scan only though: `Host::read_file` (new) is
 Local-only, no binary-safe way yet to pull raw bytes through
-`run`/`output`'s text channel for a remote Windows/macOS host (no
-PowerShell, ADR 0002; no writing on the remote host, the read-only rule).
-Declared, not silently skipped (SOURCES.md, QUESTIONS.md #13). Linux
-unchanged (local and remote, via `readelf`).
+`run`/`output`'s text channel for a remote host (no PowerShell, ADR 0002;
+no writing on the remote host, the read-only rule) — declared, not
+silently skipped (SOURCES.md, QUESTIONS.md #13).
 
 ## 2026-12-06: CycloneDX SBOM + VEX export
 
@@ -54,29 +60,26 @@ installation is vulnerable). Plain `serde_json::Value`, no new dependency;
 
 Real false positive, found from the user's own scan: `poppler-data` (a pure
 encoding-tables package, pinned at 0.4.12 upstream) was matched against
-every CVE actually filed against `poppler` (the library, now at 26.11.0),
-because both share one upstream homepage (`poppler.freedesktop.org`) and
-only `poppler-data` lacked a direct NVD product of its own; `matching.rs`'s
-homepage fallback picked up `poppler` as a substitute, inheriting its
-vendor-corroborated confidence along with its whole CVE history.
+every CVE actually filed against `poppler` (now 26.11.0), because both
+share one upstream homepage and only `poppler-data` lacked a direct NVD
+product of its own; `matching.rs`'s homepage fallback picked up `poppler`
+as a substitute, inheriting its whole CVE history.
 
-Fixed in `match_package` (`matching.rs`): a homepage-derived candidate is
-now dropped when a different installed package already claims that product
-by name directly. `poppler` still matches `poppler`; `poppler-data` now
-correctly falls back to unrecorded. Covered by a regression test.
+Fixed in `match_package`: a homepage-derived candidate is now dropped when
+a different installed package already claims that product by name
+directly. Covered by a regression test.
 
 ## 2026-12-06: default output trimmed, --verbose added
 
 Removed the "How an intruder would rank this host" section outright (user
-call: "useless"). `COND`, `NEW`, `AGE` and `MATCH` columns are now hidden
-unless `--verbose` is passed.
+call: "useless"). `COND`/`NEW`/`AGE`/`MATCH` columns hidden unless
+`--verbose`.
 
 `--verbose` also now gates the unmatched-items list and every coverage
 warning, hidden entirely by default. Knowingly cuts against CLAUDE.md's
-"never report an unchecked component as safe" rule: asked directly, with
-the conflict spelled out, the user chose full hiding over an always-on
-summary. A deliberate exception, not an oversight; revisit if it hides
-something that mattered.
+"never report an unchecked component as safe" rule: asked directly, the
+user chose full hiding over an always-on summary. A deliberate exception,
+not an oversight.
 
 ## 2026-12-05: removed the live report, made the progress bar determinate
 
@@ -87,12 +90,10 @@ while it existed with a hand-written pty harness, not a screenshot
 (`pty.fork` + a small ANSI-to-grid renderer).
 
 Kept and improved the scan progress view: it showed a phase name and a
-running "found so far" count with no sense of how much work was left.
-`Progress` gained `phase(name, total)`/`step()`; the NVD match loop, the
-EUVD lookup loop and the public-exploit lookup loop report a real
-current/total, and `report::busy` renders `[####----] current/total` when
-a phase has one. Uncounted phases (language packages, distro advisories,
-KEV/EPSS enrichment) still just show their name.
+running count with no sense of how much work was left. `Progress` gained
+`phase(name, total)`/`step()`; the NVD match, EUVD lookup and
+public-exploit lookup loops report a real current/total, and
+`report::busy` renders `[####----] current/total` when a phase has one.
 
 ## 2026-12-05: fixed windows server 2008 r2 over winrm
 
@@ -236,9 +237,8 @@ NOT verified:
 - Windows, macOS, Snap collectors and Windows build matching: fixtures only or never run.
 - Memory use of `update` on small hosts such as a Raspberry Pi.
 
-Gaps: findings do not show where a language package is installed; other users' unreadable
-homes are skipped with a warning; several commits in `feat/nvd-matching` do not compile
-alone (the branch head does).
+Gaps: findings do not show where a language package is installed; other users'
+unreadable homes are skipped with a warning.
 
 ## 2026-12-05: first working version on `dev`
 
