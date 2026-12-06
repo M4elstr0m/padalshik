@@ -16,7 +16,7 @@ use ratatui::{
 };
 use std::io::{self, Write};
 
-pub(crate) const HEADER: [&str; 18] = [
+pub(crate) const HEADER: [&str; 19] = [
     "SEVERITY",
     "CVE",
     "CVSS",
@@ -34,11 +34,12 @@ pub(crate) const HEADER: [&str; 18] = [
     "FIX",
     "FIXED IN",
     "MATCH",
+    "LOCATIONS",
     "SUMMARY",
 ];
-/// NEW, COND, AGE, MATCH: hidden unless `--verbose`. Removed highest index first
-/// so earlier indices stay valid as columns are dropped.
-const HIDDEN_BY_DEFAULT: [usize; 4] = [16, 10, 7, 5];
+/// NEW, COND, AGE, MATCH, LOCATIONS: hidden unless `--verbose`. Removed
+/// highest index first so earlier indices stay valid as columns are dropped.
+const HIDDEN_BY_DEFAULT: [usize; 5] = [17, 16, 10, 7, 5];
 
 pub fn findings(
     out: &mut impl Write,
@@ -79,7 +80,7 @@ pub fn findings(
             ],
         )?;
         let (header, lines) = visible_rows(&rows, verbose);
-        let widths = widths(&lines);
+        let widths = widths(&header, &lines);
         table(out, screen, &header, &widths, &lines)?;
     }
     if take < shown {
@@ -122,16 +123,16 @@ pub(crate) fn age_label(finding: &Finding) -> String {
 /// is ever truncated. The terminal's own wrapping or horizontal scroll
 /// handles a table wider than the window, by design (CLAUDE.md: the report
 /// prints once, it does not reflow itself to the terminal's size).
-pub(crate) fn widths(lines: &[Line]) -> Vec<Constraint> {
-    (0..HEADER.len())
+pub(crate) fn widths(header: &[&str], lines: &[Line]) -> Vec<Constraint> {
+    (0..header.len())
         .map(|column| {
-            let header = HEADER[column].chars().count();
+            let label = header[column].chars().count();
             let longest = lines
                 .iter()
                 .map(|l| l.cells[column].0.chars().count())
                 .max()
                 .unwrap_or(0);
-            Constraint::Length(header.max(longest) as u16)
+            Constraint::Length(label.max(longest) as u16)
         })
         .collect()
 }
@@ -209,6 +210,7 @@ pub(crate) fn line(finding: &Finding) -> Line {
             },
             (finding.fixed.clone().unwrap_or_default(), plain.green()),
             (matched.to_owned(), plain.dark_gray()),
+            (finding.locations.join("; "), plain.dark_gray()),
             (
                 finding.ruled_out.as_ref().map_or_else(
                     || finding.summary.clone(),
@@ -217,5 +219,30 @@ pub(crate) fn line(finding: &Finding) -> Line {
                 plain,
             ),
         ],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn widths_matches_a_trimmed_header_without_panicking() {
+        let finding = Finding::default();
+        let findings = [&finding];
+        for verbose in [false, true] {
+            let (header, lines) = visible_rows(&findings, verbose);
+            let widths = widths(&header, &lines);
+            assert_eq!(header.len(), widths.len());
+            assert_eq!(header.len(), lines[0].cells.len());
+        }
+    }
+
+    #[test]
+    fn hides_four_columns_by_default() {
+        let finding = Finding::default();
+        let (header, _) = visible_rows(&[&finding], false);
+        assert_eq!(header.len(), HEADER.len() - HIDDEN_BY_DEFAULT.len());
+        assert!(!header.contains(&"LOCATIONS"));
     }
 }

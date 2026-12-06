@@ -1,14 +1,22 @@
 use super::{Host, go_buildinfo, language_roots::roots};
 use crate::model::{Package, PackageKind};
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 const BATCH: usize = 200;
+const GO_KIND: u8 = 3;
 
 type Found = BTreeSet<(u8, String, String)>;
+/// `(module, version) -> every binary path that embeds it`, for the one
+/// column that needs to say more than "this is installed": with no
+/// `node_modules`-style directory of its own, a vulnerable Go module's
+/// install location IS the question ("is my own tool the gateway, or an
+/// app I built with it?").
+type GoLocations = BTreeMap<(String, String), BTreeSet<String>>;
 
 pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<String>) {
     let mut found = Found::new();
+    let mut go_locations = GoLocations::new();
     let roots = roots(host, warnings);
     for site in &roots.python {
         match host.list(site) {
@@ -28,13 +36,13 @@ pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<Stri
     }
     if host.family() == "linux" {
         if host.run("readelf", &["--version"]).is_ok() {
-            go_elf(host, &roots.go_bin, &mut found);
+            go_elf(host, &roots.go_bin, &mut found, &mut go_locations);
         } else {
             let note = "readelf is missing: Go binaries' bundled modules are NOT checked";
             warnings.push(note.to_owned());
         }
     } else if matches!(host, Host::Local) {
-        go_local(host, &roots.go_bin, &mut found);
+        go_local(host, &roots.go_bin, &mut found, &mut go_locations);
     } else {
         let note = format!(
             "Go binaries' bundled modules are NOT checked on a remote {} host",
@@ -48,14 +56,19 @@ pub fn collect(host: &Host, packages: &mut Vec<Package>, warnings: &mut Vec<Stri
         PackageKind::Cargo,
         PackageKind::Go,
     ];
-    packages.extend(
-        found
-            .iter()
-            .map(|(kind, name, version)| Package::new(kinds[usize::from(*kind)], name, version)),
-    );
+    packages.extend(found.iter().map(|(kind, name, version)| {
+        let mut package = Package::new(kinds[usize::from(*kind)], name, version);
+        if *kind == GO_KIND {
+            let key = (name.clone(), version.clone());
+            if let Some(paths) = go_locations.get(&key) {
+                package.locations = paths.iter().cloned().collect();
+            }
+        }
+        package
+    }));
 }
 
-fn go_elf(host: &Host, directories: &[String], found: &mut Found) {
+fn go_elf(host: &Host, directories: &[String], found: &mut Found, locations: &mut GoLocations) {
     for directory in directories {
         let Ok(names) = host.list(directory) else {
             continue;
@@ -71,8 +84,10 @@ fn go_elf(host: &Host, directories: &[String], found: &mut Found) {
             arguments.extend(batch.iter().map(String::as_str));
             arguments.push("/dev/null");
             let output = host.output("readelf", &arguments);
-            for (_path, module, version) in go_buildinfo::parse(&output) {
-                found.insert((3, module, version));
+            for (path, module, version) in go_buildinfo::parse(&output) {
+                let key = (module.clone(), version.clone());
+                locations.entry(key).or_default().insert(path);
+                found.insert((GO_KIND, module, version));
             }
         }
     }
@@ -83,7 +98,7 @@ fn go_elf(host: &Host, directories: &[String], found: &mut Found) {
 /// scan works on either, but there is no remote-safe way to read raw bytes
 /// over `run`/`output`'s text channel (see `Host::read_file`), and no
 /// `readelf`-equivalent native tool to read just the section's bytes either.
-fn go_local(host: &Host, directories: &[String], found: &mut Found) {
+fn go_local(host: &Host, directories: &[String], found: &mut Found, locations: &mut GoLocations) {
     for directory in directories {
         let Ok(names) = host.list(directory) else {
             continue;
@@ -94,7 +109,9 @@ fn go_local(host: &Host, directories: &[String], found: &mut Found) {
                 continue;
             };
             for (module, version) in go_buildinfo::from_bytes(&data) {
-                found.insert((3, module, version));
+                let key = (module.clone(), version.clone());
+                locations.entry(key).or_default().insert(path.clone());
+                found.insert((GO_KIND, module, version));
             }
         }
     }

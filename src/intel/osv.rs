@@ -18,6 +18,15 @@ pub fn scan(
         .iter()
         .map(|p| (p.source_name.clone(), p.source_version.clone()))
         .collect();
+    let locations: BTreeMap<Query, &[String]> = packages
+        .iter()
+        .map(|p| {
+            (
+                (p.source_name.clone(), p.source_version.clone()),
+                p.locations.as_slice(),
+            )
+        })
+        .collect();
     let matches = matching_ids(http, ecosystem, queries.into_iter().collect())?;
     let ids: BTreeSet<&String> = matches.values().flatten().collect();
     let fetched = parallel_map(ids.into_iter().collect(), |id: &String| {
@@ -30,7 +39,7 @@ pub fn scan(
             Err(error) => warnings.push(error),
         }
     }
-    Ok(findings(ecosystem, &matches, &records))
+    Ok(findings(ecosystem, &matches, &records, &locations))
 }
 
 fn matching_ids(
@@ -75,6 +84,7 @@ fn findings(
     ecosystem: &str,
     matches: &BTreeMap<Query, Vec<String>>,
     records: &BTreeMap<String, Value>,
+    locations: &BTreeMap<Query, &[String]>,
 ) -> Vec<Finding> {
     let mut found: BTreeMap<(String, &Query), Finding> = BTreeMap::new();
     for (query, ids) in matches {
@@ -96,6 +106,7 @@ fn findings(
                     advisory: advisory.clone(),
                     summary: record::summary(record),
                     weaknesses: record::weaknesses(record),
+                    locations: locations.get(query).map(|l| l.to_vec()).unwrap_or_default(),
                     ..Finding::default()
                 });
                 finding.cvss = finding.cvss.or(record::cvss_score(record));

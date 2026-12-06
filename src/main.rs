@@ -87,7 +87,7 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
     } else if options.csv {
-        report::csv::print(out, &report, options.limit, options.verbose)?;
+        report::csv::print(out, &report, options.limit)?;
     } else {
         report::findings(out, screen, &report, total, options.limit, options.verbose)?;
         if options.show_unrecorded {
