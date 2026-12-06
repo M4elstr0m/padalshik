@@ -145,12 +145,9 @@ mod tests {
     #[test]
     fn ref_matches_source_name_not_display_name() {
         let package = Package {
-            kind: PackageKind::Dpkg,
-            name: "libpoppler-dev".to_owned(),
-            version: "20.09.0".to_owned(),
             source_name: "poppler".to_owned(),
-            source_version: "20.09.0".to_owned(),
-            vendor: None,
+            name: "libpoppler-dev".to_owned(),
+            ..Package::new(PackageKind::Dpkg, "libpoppler-dev", "20.09.0")
         };
         let component = component(&package);
         assert_eq!(component["bom-ref"], "poppler@20.09.0");

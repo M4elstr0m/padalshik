@@ -4,20 +4,17 @@ use std::io::{self, Write};
 
 const SEPARATOR: char = ',';
 
-/// The same findings the human-readable table would show (same `--limit`,
-/// same `--verbose`-gated columns), as RFC 4180 CSV on stdout.
-pub fn print(
-    out: &mut impl Write,
-    report: &Report,
-    limit: Option<usize>,
-    verbose: bool,
-) -> io::Result<()> {
+/// The same findings the human-readable table would show (same `--limit`),
+/// but every column regardless of `--verbose`: a machine-readable export
+/// has no "too cluttered to read" to protect against, so there is no
+/// reason to withhold anything from it by default.
+pub fn print(out: &mut impl Write, report: &Report, limit: Option<usize>) -> io::Result<()> {
     let shown = report.findings.len();
     let take = limit.unwrap_or(shown);
     let visible = &report.findings[..take.min(shown)];
     let (weak, solid): (Vec<&Finding>, Vec<&Finding>) = visible.iter().partition(|f| is_weak(f));
     let ordered: Vec<&Finding> = solid.into_iter().chain(weak).collect();
-    let (header, lines) = visible_rows(&ordered, verbose);
+    let (header, lines) = visible_rows(&ordered, true);
     writeln!(out, "{}", row(header.iter().copied()))?;
     for line in lines {
         let fields = line.cells.into_iter().map(|(text, _)| text);
