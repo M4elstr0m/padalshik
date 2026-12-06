@@ -101,7 +101,7 @@ fn draw(
         progress_line,
         Line::from(vec![
             format!("{found}").green().bold(),
-            " found so far".dark_gray(),
+            " CVE found so far".dark_gray(),
         ]),
     ];
     frame.render_widget(Paragraph::new(lines), status);

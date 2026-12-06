@@ -53,6 +53,9 @@ pub struct Scan {
     pub insecure: bool,
     #[arg(long)]
     pub json: bool,
+    /// Print the findings table as CSV instead (RFC 4180, stdout)
+    #[arg(long, conflicts_with = "json")]
+    pub csv: bool,
     /// List the items for which no source has any record
     #[arg(long)]
     pub show_unrecorded: bool,
