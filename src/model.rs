@@ -58,6 +58,11 @@ pub struct Package {
     pub source_version: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vendor: Option<String>,
+    /// Where this was found, for a package with no single install location
+    /// of its own (a Go module embedded in one or more binaries): every
+    /// binary path that embeds it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub locations: Vec<String>,
 }
 
 impl Package {
@@ -69,6 +74,7 @@ impl Package {
             source_name: name.to_owned(),
             source_version: version.to_owned(),
             vendor: None,
+            locations: Vec::new(),
         }
     }
 }
