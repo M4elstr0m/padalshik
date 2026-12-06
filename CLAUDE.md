@@ -15,6 +15,8 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
   never redrawn (ADR 0016 reverts the live view 0015 briefly added). The scan
   itself may show an animated progress view (ADR 0015); it never reads input
   beyond a Ctrl+C passthrough, and ends before the report is printed.
+- The one other surface is `cve-finder server`, a local web UI (ADR 0017):
+  loopback only, token protected. The CLI's own output never depends on it.
 - Cross-platform: Windows (old to new), macOS, major Linux distros, Raspberry Pi.
 - Read-only on the audited host, always. Never offensive: no exploitation, no probing.
   The only files written are in the tool's own local cache (data and history).
@@ -52,6 +54,16 @@ cargo run --release -- update
 cargo run --release -- inventory --json
 ```
 
+Web UI (prints a URL with the access token), and its frontend rebuild:
+
+```bash
+cargo run --release -- server
+```
+
+```bash
+cd web && npm ci && npm run build
+```
+
 Remote, nothing written on the target:
 
 ```bash
@@ -71,11 +83,14 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - `agent/` working notes: [PLAYBOOK](agent/PLAYBOOK.md), [STATE](agent/STATE.md),
   [QUESTIONS](agent/QUESTIONS.md), [TESTING](agent/TESTING.md), [SOURCES](agent/SOURCES.md),
   [MATCHING](agent/MATCHING.md).
+- `web/` the web UI source (React, Tailwind). `web/dist` is the built output,
+  committed and embedded in the binary.
 - `docs/adr/` decisions.
 - `.githooks/` enforces commit size, message format, `.md` length, prompt immutability.
 
 ## Gotchas
 
+- `web/dist` is generated but committed: rebuild it after touching `web/src`.
 - The `core.hooksPath` setting is local. Set it after every clone.
 - OSV matches Debian, Ubuntu and Alpine on the SOURCE package name and version.
 - Rocky matches on source names, AlmaLinux on binary names.
