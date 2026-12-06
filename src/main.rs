@@ -5,6 +5,7 @@ mod inventory;
 mod model;
 mod progress;
 mod report;
+mod server;
 
 use anyhow::{Context, anyhow};
 use clap::Parser;
@@ -46,6 +47,10 @@ fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::Scan(options) => scan(&mut out, screen, options),
+        Command::Server { port, cache } => {
+            server::run(&mut out, port, cache)?;
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Update { cache } => {
             let directory = cache
                 .or_else(intel::default_directory)

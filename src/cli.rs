@@ -27,6 +27,14 @@ pub enum Command {
     },
     /// Look up the CVEs affecting installed packages
     Scan(Scan),
+    /// Serve a local web UI: search findings, start scans (loopback only)
+    Server {
+        #[arg(long, default_value_t = 8787)]
+        port: u16,
+        /// Directory holding the data downloaded by `update`
+        #[arg(long, value_name = "DIRECTORY")]
+        cache: Option<PathBuf>,
+    },
     /// Download the NVD data used to check applications (about 255 MB)
     Update {
         #[arg(long, value_name = "DIRECTORY")]

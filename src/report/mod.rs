@@ -7,10 +7,10 @@ pub mod inventory;
 mod overview;
 mod pixelart;
 mod priorities;
-mod reach;
+pub(crate) mod reach;
 mod render;
 pub mod sbom;
-mod severity;
+pub(crate) mod severity;
 mod unchecked;
 
 pub use findings::findings;
