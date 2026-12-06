@@ -15,6 +15,8 @@ git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 0
 
 # vendor/ holds unmodified third-party source, imported wholesale: like a
 # lockfile, its own size does not count against a commit (agent/PLAYBOOK.md).
-changed=$(git diff --cached --numstat --diff-filter=d -- . ':(exclude)Cargo.lock' ':(exclude)vendor/**' |
+# Same for the web UI's lockfile and its built output (web/dist).
+changed=$(git diff --cached --numstat --diff-filter=d -- . ':(exclude)Cargo.lock' ':(exclude)vendor/**' \
+    ':(exclude)web/package-lock.json' ':(exclude)web/dist/**' |
     awk '{ total += $1 + $2 } END { print total + 0 }')
 [ "$changed" -le 120 ] || fail "$changed changed lines (max 120), split the commit"
