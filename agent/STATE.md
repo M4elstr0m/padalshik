@@ -1,5 +1,19 @@
 # State (newest first)
 
+## 2026-12-06: default output trimmed, --verbose added
+
+Removed the "How an intruder would rank this host" section outright (user
+call: "useless"). `COND`, `NEW`, `AGE` and `MATCH` columns are now hidden
+unless `--verbose` is passed.
+
+`--verbose` also now gates the unmatched-items list and every coverage
+warning (root-only scope, partial EUVD/exploit-lookup coverage, etc.),
+hidden entirely by default. This knowingly cuts against CLAUDE.md's "never
+report an unchecked component as safe" rule: asked directly, with that
+conflict spelled out, the user chose full hiding over a compact always-on
+summary. Treat this as the current, deliberate exception to that rule, not
+an oversight; revisit if it turns out to hide something that mattered.
+
 ## 2026-12-05: removed the live report, made the progress bar determinate
 
 The user tried the live resizable report (below) and dropped it outright:
