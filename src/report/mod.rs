@@ -2,7 +2,6 @@ mod ansi;
 pub mod busy;
 pub mod filter;
 mod findings;
-mod intruder;
 pub mod inventory;
 mod overview;
 mod pixelart;

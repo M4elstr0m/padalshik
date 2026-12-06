@@ -82,7 +82,7 @@ fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<E
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
     } else {
-        report::findings(out, screen, &report, total, options.limit)?;
+        report::findings(out, screen, &report, total, options.limit, options.verbose)?;
         if options.show_unrecorded {
             writeln!(out, "\nNo public record: {}", report.no_record.join(", "))?;
         }

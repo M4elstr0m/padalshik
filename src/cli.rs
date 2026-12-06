@@ -56,6 +56,9 @@ pub struct Scan {
     /// List the items for which no source has any record
     #[arg(long)]
     pub show_unrecorded: bool,
+    /// Show coverage caveats, unchecked items, and extra columns (COND, NEW, AGE, MATCH)
+    #[arg(long)]
+    pub verbose: bool,
     /// Print only the first N findings (default: all of them)
     #[arg(long, value_name = "N")]
     pub limit: Option<usize>,
