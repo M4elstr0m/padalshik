@@ -6,6 +6,9 @@ Code: `src/intel/nvd/`.
 
 1. `names.rs`: package name to candidate product names, plus aliases.
 2. `vendor.rs`: pick the vendor. The hint is the homepage (pacman) or publisher (Windows).
+   A homepage match never hands a product to a package when another installed
+   package already names that product directly (`poppler` / `poppler-data`
+   share one upstream site; only `poppler` may claim `poppler`'s CVEs).
 3. `version.rs`: strip epoch, package release and VCS suffixes, then compare.
 4. `matching.rs`: apply ranges. Ranged data beats rangeless data for the same CVE.
 

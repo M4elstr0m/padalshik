@@ -1,5 +1,22 @@
 # State (newest first)
 
+## 2026-12-06: fixed poppler-data wrongly inheriting poppler's CVEs
+
+Real false positive, found from the user's own scan: `poppler-data` (a pure
+encoding-tables package, pinned at 0.4.12 upstream) was matched against
+every CVE actually filed against `poppler` (the library, now at 26.11.0),
+because both share the exact same upstream homepage
+(`poppler.freedesktop.org`) and only `poppler-data` lacked a direct NVD
+product of its own. `matching.rs`'s homepage fallback picked up `poppler` as
+a substitute product for `poppler-data` too, with real CVE data then
+inheriting that package's vendor-corroborated "vendor" confidence.
+
+Fixed in `match_package` (`matching.rs`): a homepage-derived candidate is
+now dropped when a different installed package already claims that product
+by name directly. `poppler` still matches `poppler` as before;
+`poppler-data` now correctly falls back to unrecorded. Covered by a
+regression test reproducing the exact pair.
+
 ## 2026-12-06: default output trimmed, --verbose added
 
 Removed the "How an intruder would rank this host" section outright (user
