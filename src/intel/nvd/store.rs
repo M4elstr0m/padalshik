@@ -18,17 +18,17 @@ const FIRST_YEAR: u16 = 2002;
 
 pub fn default_directory() -> Option<PathBuf> {
     let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
-    var("CVE_FINDER_CACHE").map(PathBuf::from).or_else(|| {
+    var("PADALSHIK_CACHE").map(PathBuf::from).or_else(|| {
         let base = var("XDG_CACHE_HOME")
             .or_else(|| var("LOCALAPPDATA"))
             .map(PathBuf::from)
             .or_else(|| var("HOME").map(|home| Path::new(&home).join(".cache")))?;
-        Some(base.join("cve-finder"))
+        Some(base.join("padalshik"))
     })
 }
 
 /// `Err` names what is missing or stale; callers fold it into the same
-/// "run `cve-finder update`" message used for a missing cache directory.
+/// "run `padalshik update`" message used for a missing cache directory.
 pub fn check_schema(directory: &Path) -> io::Result<()> {
     let found = fs::read_to_string(directory.join(VERSION_FILE)).unwrap_or_default();
     if found.trim() == SCHEMA_VERSION {

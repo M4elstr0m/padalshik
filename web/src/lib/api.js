@@ -1,4 +1,4 @@
-const KEY = "cvf-token";
+const KEY = "padalshik-token";
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -26,7 +26,7 @@ window.addEventListener("hashchange", () => {
 });
 
 async function call(path, init = {}) {
-  const headers = { "X-Cvf-Token": token ?? "" };
+  const headers = { "X-Padalshik-Token": token ?? "" };
   if (init.body) headers["Content-Type"] = "application/json";
   const response = await fetch(path, { ...init, headers, cache: "no-store" });
   const body = await response.json().catch(() => ({}));

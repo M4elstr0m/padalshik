@@ -1,11 +1,11 @@
-# 0017: A local web UI behind `cve-finder server`
+# 0017: A local web UI behind `padalshik server`
 
 Status: accepted (2026-12-06, user request). Adds a surface to the "CLI only"
 rule; does not change the CLI's own output.
 
 ## Decision
 
-- `cve-finder server [--port N]` serves a web UI: a searchable findings table
+- `padalshik server [--port N]` serves a web UI: a searchable findings table
   with links to NVD, OSV and pocindex, a scan launcher with live progress, and
   the coverage gaps the CLI hides by default.
 - It listens on loopback only. There is no `--bind`.

@@ -95,7 +95,7 @@ impl Ssh {
     fn execute(&self, line: &str) -> Result<Output, String> {
         let mut command = Command::new("ssh");
         if let Some(directory) = std::env::var_os("XDG_RUNTIME_DIR").filter(|_| !cfg!(windows)) {
-            let socket = format!("ControlPath={}/cvf-%C", directory.to_string_lossy());
+            let socket = format!("ControlPath={}/padalshik-%C", directory.to_string_lossy());
             command.args(["-o", "ControlMaster=auto", "-o", "ControlPersist=60", "-o"]);
             command.arg(socket);
         }

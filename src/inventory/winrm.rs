@@ -83,7 +83,7 @@ fn printable(bytes: &[u8]) -> String {
 }
 
 fn read_password(target: &str) -> Result<String, String> {
-    if let Ok(password) = std::env::var("CVE_FINDER_WINRM_PASSWORD") {
+    if let Ok(password) = std::env::var("PADALSHIK_WINRM_PASSWORD") {
         return Ok(password);
     }
     rpassword::prompt_password(format!("WinRM password for {target}: "))

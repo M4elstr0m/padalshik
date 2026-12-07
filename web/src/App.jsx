@@ -20,7 +20,7 @@ function Notice({ title, children }) {
 }
 
 function lockedMessage(problem) {
-  if (!token) return "Open the link printed by `cve-finder server`: it carries the access token.";
+  if (!token) return "Open the link printed by `padalshik server`: it carries the access token.";
   if (problem?.status === 401) return "This tab's token is stale, the server was restarted. Open the new link from the terminal.";
   if (problem) return `Cannot reach the server: ${problem.message}`;
   return null;
@@ -63,7 +63,7 @@ export function App() {
   useKeys(keys);
 
   const locked = lockedMessage(problem);
-  if (locked) return <Notice title="cve-finder">{locked}</Notice>;
+  if (locked) return <Notice title="padalshik">{locked}</Notice>;
   if (!status) return null;
 
   const gaps = report ? report.warnings.length + report.unmatched.length : 0;

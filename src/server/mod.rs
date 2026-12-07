@@ -32,7 +32,7 @@ pub fn run(out: &mut impl Write, port: u16, cache: Option<PathBuf>) -> anyhow::R
     });
     writeln!(
         out,
-        "cve-finder web UI: http://127.0.0.1:{port}/#{}",
+        "padalshik web UI: http://127.0.0.1:{port}/#{}",
         app.guard.token()
     )?;
     writeln!(out, "Open that link in a browser. Ctrl+C stops the server.")?;

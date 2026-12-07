@@ -25,7 +25,7 @@ pub fn header(
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(Style::new().fg(Color::Cyan))
-        .title(" cve-finder ".cyan().bold());
+        .title(" padalshik ".cyan().bold());
     let height = lines.len() as u16 + 2;
     screen.widget(out, Paragraph::new(lines).block(block), height)
 }

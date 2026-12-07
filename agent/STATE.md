@@ -1,6 +1,6 @@
 # State (newest first)
 
-## 2026-12-06: local web UI (`cve-finder server`)
+## 2026-12-06: local web UI (`padalshik server`)
 
 ADR 0017. A searchable findings table in a browser, with NVD, pocindex,
 OSV and exploit-repo links per row, a detail pane, a scan launcher with live
