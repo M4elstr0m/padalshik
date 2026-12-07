@@ -17,6 +17,6 @@ mod version;
 mod windows_os;
 
 pub use dictionary::update as update_dictionary;
-pub use matching::scan;
+pub use matching::{Cleared, scan};
 pub use store::{default_directory, update};
 pub use version::compare as compare_versions;

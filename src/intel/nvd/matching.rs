@@ -1,9 +1,9 @@
 use super::{
     dictionary, entry::Entry, identity::Dictionary, names, names::Candidate, platform::Platform,
-    select::affecting, store, vendor, version,
+    select::affecting, select::excluding, store, vendor, version,
 };
 use crate::{
-    intel::finding::{Finding, Reason, Unmatched},
+    intel::finding::{Confidence, Finding, Reason, Unmatched},
     model::{Package, PackageKind},
     progress::Progress,
 };
@@ -15,9 +15,12 @@ use std::{
 
 type Index = HashMap<String, Vec<Entry>>;
 
+pub type Cleared = HashMap<(String, String), String>;
+
 pub struct Outcome {
     pub findings: Vec<Finding>,
     pub unmatched: Vec<Unmatched>,
+    pub cleared: Cleared,
 }
 
 pub fn scan(
@@ -51,6 +54,7 @@ pub fn scan(
     })?;
     let mut found = BTreeMap::new();
     let mut unmatched = Vec::new();
+    let mut cleared = Cleared::new();
     progress.phase("checking installed software against NVD", packages.len());
     for package in packages {
         progress.step();
@@ -59,7 +63,14 @@ pub fn scan(
                 .then_some(())
                 .ok_or(Reason::Unrecorded)
         } else {
-            match_package(&index, &dictionary, package, &claimed_by_name, &mut found)
+            match_package(
+                &index,
+                &dictionary,
+                package,
+                &claimed_by_name,
+                &mut found,
+                &mut cleared,
+            )
         };
         if let Err(reason) = known {
             unmatched.push(Unmatched {
@@ -73,6 +84,7 @@ pub fn scan(
     Ok(Outcome {
         findings,
         unmatched,
+        cleared,
     })
 }
 
@@ -101,6 +113,7 @@ fn match_package(
     package: &Package,
     claimed_by_name: &HashSet<String>,
     found: &mut Found,
+    cleared: &mut Cleared,
 ) -> Result<(), Reason> {
     let released = matches!(
         package.kind,
@@ -152,6 +165,17 @@ fn match_package(
             });
             finding.fixed = finding.fixed.take().or_else(|| entry.fixed());
         }
+        if confidence == Confidence::Vendor {
+            for (cve, own) in excluding(entries, &vendors, &installed) {
+                let ranges: Vec<String> = own.iter().map(|entry| entry.describe()).collect();
+                let reason = format!(
+                    "NVD lists {} {} as affected, not {installed}",
+                    candidate.product,
+                    ranges.join(", ")
+                );
+                cleared.insert((cve.to_owned(), package.source_name.clone()), reason);
+            }
+        }
         return Ok(());
     }
     if identified {
@@ -190,12 +214,75 @@ mod tests {
         let homepage = "https://poppler.freedesktop.org/";
 
         let poppler = package("poppler", "20.09.0", homepage);
-        assert!(match_package(&index, &dictionary, &poppler, &claimed, &mut found).is_ok());
+        assert!(
+            match_package(
+                &index,
+                &dictionary,
+                &poppler,
+                &claimed,
+                &mut found,
+                &mut Cleared::new()
+            )
+            .is_ok()
+        );
         assert_eq!(found.len(), 1);
 
         let poppler_data = package("poppler-data", "0.4.12", homepage);
-        let outcome = match_package(&index, &dictionary, &poppler_data, &claimed, &mut found);
+        let outcome = match_package(
+            &index,
+            &dictionary,
+            &poppler_data,
+            &claimed,
+            &mut found,
+            &mut Cleared::new(),
+        );
         assert!(matches!(outcome, Err(Reason::Unrecorded)));
         assert_eq!(found.len(), 1);
+    }
+
+    #[test]
+    fn nvd_ranges_clear_a_corroborated_package_but_not_a_name_match() {
+        let mut index = Index::new();
+        let entry = Entry {
+            cve: "CVE-2022-2068".to_owned(),
+            vendor: "openssl".to_owned(),
+            from: Some("3.0.0".to_owned()),
+            to: Some("3.0.4".to_owned()),
+            ..Entry::default()
+        };
+        index.insert("openssl".to_owned(), vec![entry]);
+        let dictionary = Dictionary::default();
+        let claimed = HashSet::new();
+        let corroborated = package("openssl", "4.1.1-1", "https://www.openssl.org");
+        let mut cleared = Cleared::new();
+        match_package(
+            &index,
+            &dictionary,
+            &corroborated,
+            &claimed,
+            &mut Found::new(),
+            &mut cleared,
+        )
+        .unwrap();
+        let reason = &cleared[&("CVE-2022-2068".to_owned(), "openssl".to_owned())];
+        assert_eq!(
+            reason,
+            "NVD lists openssl from 3.0.0 before 3.0.4 as affected, not 4.1.1"
+        );
+
+        let mut elsewhere = index.clone();
+        elsewhere.get_mut("openssl").unwrap()[0].vendor = "acme".to_owned();
+        let unrelated = package("openssl", "4.1.1-1", "https://example.org");
+        let mut cleared = Cleared::new();
+        match_package(
+            &elsewhere,
+            &dictionary,
+            &unrelated,
+            &claimed,
+            &mut Found::new(),
+            &mut cleared,
+        )
+        .unwrap();
+        assert!(cleared.is_empty());
     }
 }
