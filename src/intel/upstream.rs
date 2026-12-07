@@ -15,7 +15,7 @@ pub fn scan(
     advisories: &[Finding],
     report: &mut Report,
     progress: &Progress,
-) {
+) -> nvd::Cleared {
     let platform = match os.id.as_str() {
         "windows" => "windows",
         "macos" => "macos",
@@ -27,9 +27,11 @@ pub fn scan(
         .and_then(|dir| {
             nvd::scan(dir, platform, packages, progress).map_err(|error| error.to_string())
         });
+    let mut cleared = nvd::Cleared::new();
     let missed = match outcome {
         Ok(outcome) => {
             report.findings.extend(outcome.findings);
+            cleared = outcome.cleared;
             outcome.unmatched
         }
         Err(error) => {
@@ -58,4 +60,5 @@ pub fn scan(
             report.unmatched.push(entry);
         }
     }
+    cleared
 }
