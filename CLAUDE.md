@@ -1,4 +1,4 @@
-# cve-finder
+# padalshik
 
 START HERE: read [agent/PLAYBOOK.md](agent/PLAYBOOK.md), [agent/STATE.md](agent/STATE.md),
 [agent/QUESTIONS.md](agent/QUESTIONS.md), then [docs/adr/](docs/adr/).
@@ -15,7 +15,7 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
   never redrawn (ADR 0016 reverts the live view 0015 briefly added). The scan
   itself may show an animated progress view (ADR 0015); it never reads input
   beyond a Ctrl+C passthrough, and ends before the report is printed.
-- The one other surface is `cve-finder server`, a local web UI (ADR 0017):
+- The one other surface is `padalshik server`, a local web UI (ADR 0017):
   loopback only, token protected. The CLI's own output never depends on it.
 - Cross-platform: Windows (old to new), macOS, major Linux distros, Raspberry Pi.
 - Read-only on the audited host, always. Never offensive: no exploitation, no probing.

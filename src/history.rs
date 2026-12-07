@@ -39,7 +39,7 @@ mod tests {
 
     #[test]
     fn marks_only_findings_absent_from_the_previous_scan() {
-        let cache = std::env::temp_dir().join(format!("cvf-history-{}", std::process::id()));
+        let cache = std::env::temp_dir().join(format!("padalshik-history-{}", std::process::id()));
         let finding = |cve: &str| Finding {
             cve: cve.to_owned(),
             ..Finding::default()

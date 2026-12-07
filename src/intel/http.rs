@@ -13,7 +13,7 @@ impl Http {
     pub fn new() -> Self {
         let config = Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(60)))
-            .user_agent(concat!("cve-finder/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("padalshik/", env!("CARGO_PKG_VERSION")))
             .build();
         Self(config.into())
     }

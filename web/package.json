@@ -1,5 +1,5 @@
 {
-  "name": "cve-finder-web",
+  "name": "padalshik-web",
   "private": true,
   "type": "module",
   "scripts": {

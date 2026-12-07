@@ -5,7 +5,7 @@ Status: accepted (2026-12-05). Found while re-testing the Windows 11 scan.
 ## Decision
 
 `update` writes a `schema-version` file. `scan` checks it before reading
-`cves.tsv`/`products-*.tsv` and fails with a "run `cve-finder update`" style
+`cves.tsv`/`products-*.tsv` and fails with a "run `padalshik update`" style
 error on a mismatch, the same path already used for a missing cache.
 
 ## Reason

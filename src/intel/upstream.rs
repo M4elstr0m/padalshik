@@ -34,7 +34,7 @@ pub fn scan(
         }
         Err(error) => {
             report.warnings.push(format!(
-                "NOTHING was checked against NVD ({error}). Run `cve-finder update`"
+                "NOTHING was checked against NVD ({error}). Run `padalshik update`"
             ));
             packages
                 .iter()

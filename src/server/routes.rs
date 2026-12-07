@@ -30,7 +30,7 @@ pub fn route(request: &mut Request, app: &App) -> Reply {
     }
     if !app
         .guard
-        .token_ok(header(request, "X-Cvf-Token").as_deref())
+        .token_ok(header(request, "X-Padalshik-Token").as_deref())
     {
         return error(401, "missing or wrong token");
     }

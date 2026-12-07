@@ -1,4 +1,4 @@
-# cve-finder
+# padalshik
 
 Non-interactive CLI that inventories a host and lists the CVEs affecting it.
 
