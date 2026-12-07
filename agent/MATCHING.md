@@ -38,6 +38,14 @@ See ADR 0011. Code: `identity.rs`, `classify.rs`, `applicability.rs`,
 The last two are hidden by default. The header counts them, including KEV ones.
 `--show-uncertain` lists them.
 
+## Stale distribution advisories
+
+A distribution advisory with no fixed version (Arch AVG-2765 on openssl 4.x)
+is ruled out when NVD, matched with a corroborated vendor, bounds every range
+for that CVE with a fix version (`before X`) the installed version has passed.
+`through X` and exact versions never clear anything: they record what was
+reported, often while unfixed. The reason is shown with `--show-ruled-out`.
+
 ## Known false positives and misses
 
 - Same name, different product: `gd` (Perl module), `gpm`.

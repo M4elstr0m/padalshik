@@ -1,6 +1,6 @@
 use super::{
     arch, ecosystem, ecosystem::Source, finding::Finding, finding::Patch, http::Http,
-    http::parallel_map, osv, record,
+    http::parallel_map, nvd::Cleared, osv, record,
 };
 use crate::model::{Os, Package};
 use std::collections::{HashMap, HashSet};
@@ -49,7 +49,7 @@ pub fn collect(
     Ok(advisories)
 }
 
-pub fn merge(http: &Http, findings: &mut Vec<Finding>, advisories: Advisories) {
+pub fn merge(http: &Http, findings: &mut Vec<Finding>, advisories: Advisories, cleared: &Cleared) {
     let mut open: HashMap<(String, String), Finding> = advisories
         .open
         .into_iter()
@@ -85,6 +85,12 @@ pub fn merge(http: &Http, findings: &mut Vec<Finding>, advisories: Advisories) {
     }
     findings.extend(open.into_values().map(|mut finding| {
         finding.patch = Patch::Open;
+        // A distribution advisory with no fix for a version NVD bounds out
+        // is a tracker entry nobody closed (Arch's AVG-2765, openssl 4.x).
+        if finding.fixed.is_none() {
+            let key = (finding.cve.clone(), finding.package.clone());
+            finding.ruled_out = cleared.get(&key).cloned();
+        }
         finding
     }));
 }

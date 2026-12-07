@@ -50,8 +50,8 @@ pub fn scan(
     progress.stage("reading distribution advisories");
     let advisories = complement::collect(&http, os, &system, &mut report.warnings)?;
     let from_language = std::mem::take(&mut report.findings);
-    upstream::scan(os, &system, cache, &advisories.open, &mut report, progress);
-    complement::merge(&http, &mut report.findings, advisories);
+    let cleared = upstream::scan(os, &system, cache, &advisories.open, &mut report, progress);
+    complement::merge(&http, &mut report.findings, advisories, &cleared);
     report.findings.extend(from_language);
     progress.found(report.findings.len());
     euvd::second_opinion(&http, &mut report, progress);

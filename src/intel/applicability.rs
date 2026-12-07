@@ -28,7 +28,10 @@ pub fn annotate(inventory: &Inventory, findings: &mut [Finding]) {
     };
     for finding in findings {
         let text = finding.summary.to_lowercase();
-        finding.ruled_out = ruled_out(&text, host, musl);
+        finding.ruled_out = finding
+            .ruled_out
+            .take()
+            .or_else(|| ruled_out(&text, host, musl));
         finding.condition = finding
             .summary
             .split(". ")

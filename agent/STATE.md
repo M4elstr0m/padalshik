@@ -1,5 +1,18 @@
 # State (newest first)
 
+## 2026-12-07: stale distribution advisories ruled out by NVD fix bounds
+
+User question: is the Critical openssl CVE-2022-2068 real? No. It came from
+Arch's tracker (AVG-2765, still "Vulnerable", no fix, never closed) against
+openssl 4.1.1, while NVD bounds it to 1.0.2/1.1.1/3.0 branches fixed long
+ago, and the vulnerable `c_rehash` script is not even installed. Now an
+advisory with no fixed version is ruled out, with NVD's ranges as the
+reason, when a vendor-corroborated NVD match bounds every range with a fix
+version the installed one has passed (agent/MATCHING.md). A first version
+also trusted `through X` and exact versions and cleared 37 findings on this
+machine; tightened to fix bounds only, it clears 12 (openssl, libxml2,
+systemd, perl, five libtiff, two kernel), all genuinely past the fix.
+
 ## 2026-12-06: local web UI (`padalshik server`)
 
 ADR 0017. A searchable findings table in a browser, with NVD, pocindex,
