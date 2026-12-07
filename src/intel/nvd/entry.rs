@@ -36,6 +36,25 @@ impl Entry {
         above && below
     }
 
+    pub fn describe(&self) -> String {
+        if let Some(exact) = &self.exact {
+            return exact.clone();
+        }
+        let from = self.from.as_ref().map(|from| match self.after {
+            true => format!("after {from}"),
+            false => format!("from {from}"),
+        });
+        let to = self.to.as_ref().map(|to| match self.through {
+            true => format!("through {to}"),
+            false => format!("before {to}"),
+        });
+        [from, to]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
     pub fn fixed(&self) -> Option<String> {
         self.to.clone().filter(|_| !self.through)
     }
