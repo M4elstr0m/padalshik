@@ -1,6 +1,10 @@
 app := "padalshik"
 targets := "x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin"
 
+# Optimized binary for this machine in target/release/
+build:
+    cargo build --release
+
 # Archives and checksums for Linux, Windows and macOS in dist/
 dist:
     scripts/release.sh --targets "{{targets}}"
