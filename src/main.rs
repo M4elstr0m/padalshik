@@ -134,6 +134,9 @@ fn scan(
         fs::write(path, serde_json::to_string_pretty(&bom)?)
             .with_context(|| format!("cannot write {}", path.display()))?;
     }
+    if report.nvd_missing && (options.csv || options.privesc) {
+        eprintln!("{}", report::NVD_MISSING);
+    }
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;
     } else if options.csv {

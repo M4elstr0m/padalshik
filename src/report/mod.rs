@@ -14,5 +14,5 @@ pub mod sbom;
 pub(crate) mod severity;
 mod unchecked;
 
-pub use findings::findings;
+pub use findings::{NVD_MISSING, findings};
 pub use render::{ColorChoice, Screen};

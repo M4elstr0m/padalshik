@@ -41,6 +41,9 @@ pub(crate) const HEADER: [&str; 19] = [
 /// highest index first so earlier indices stay valid as columns are dropped.
 const HIDDEN_BY_DEFAULT: [usize; 5] = [17, 16, 10, 7, 5];
 
+pub const NVD_MISSING: &str =
+    "NVD data is not downloaded: applications were not checked. Run `padalshik update-db` first.";
+
 pub fn findings(
     out: &mut impl Write,
     screen: Screen,
@@ -50,6 +53,9 @@ pub fn findings(
     verbose: bool,
 ) -> io::Result<()> {
     overview::header(out, screen, report, total)?;
+    if report.nvd_missing {
+        screen.line(out, vec![NVD_MISSING.yellow().bold()])?;
+    }
     if !report.findings.is_empty() {
         overview::bars(out, screen, &report.findings)?;
         writeln!(out)?;

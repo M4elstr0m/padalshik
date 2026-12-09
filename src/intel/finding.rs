@@ -89,4 +89,5 @@ pub struct Report {
     pub unmatched: Vec<Unmatched>,
     pub no_record: Vec<String>,
     pub warnings: Vec<String>,
+    pub nvd_missing: bool,
 }
