@@ -20,7 +20,9 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
   loopback only, token protected. The CLI's own output never depends on it.
 - Cross-platform: Windows (old to new), macOS, major Linux distros, Raspberry Pi.
 - Read-only on the audited host, always. Never offensive: no exploitation, no probing.
-  The only files written are in the tool's own local cache (data and history).
+  The only files written are the tool's own local cache (data and history), a
+  report or SBOM the user names with `-o`/`--sbom`, and the program itself
+  during `self-update` (ADR 0022).
 - Check ALL software, not only the distribution's: AUR, Windows and macOS applications,
   Flatpak, Snap, language packages. Every CVE on the system counts.
 - Never report an unchecked component as safe. Show what was not covered: the
@@ -50,7 +52,7 @@ cargo run --release -- scan
 ```
 
 ```bash
-cargo run --release -- update
+cargo run --release -- update-db
 ```
 
 ```bash
@@ -69,6 +71,18 @@ cargo run --release -- scan --csv
 
 ```bash
 cargo run --release -- scan --sbom sbom.json
+```
+
+Attacker's view: local privilege escalation CVE ids, best first (ADR 0023):
+
+```bash
+cargo run --release -- scan --privesc
+```
+
+Upgrade from the latest GitHub release (asks, verifies the checksum):
+
+```bash
+padalshik self-update
 ```
 
 Web UI (prints a URL with the access token), and its frontend rebuild:
@@ -102,11 +116,11 @@ just release v0.1.0
 Remote, nothing written on the target:
 
 ```bash
-cargo run --release -- scan --host user@server
+cargo run --release -- scan user@server
 ```
 
 ```bash
-cargo run --release -- scan --host winrm://user@windows-host
+cargo run --release -- scan winrm://user@windows-host
 ```
 
 Offline target: save `inventory --json` there, run `scan --inventory file` elsewhere.
@@ -148,7 +162,7 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - A changed `cves.tsv`/`products-*.tsv` column layout needs a `SCHEMA_VERSION`
   bump (`nvd/store.rs`). Without it, an old cache silently enriches nothing
   (fixed-arity destructuring in `details.rs` fails on every line) instead of
-  telling the user to run `update`.
+  telling the user to run `update-db`.
 - `pocindex.io` blocks bursts too and is asked slowly, capped per scan.
 - A winrm-rs `Shell` borrows its `WinrmClient`: opening a new shell per command
   avoids that lifetime, at the cost of one extra round trip each.

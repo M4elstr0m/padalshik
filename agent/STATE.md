@@ -1,5 +1,16 @@
 # State (newest first)
 
+## 2026-12-09: self-update, `scan --privesc`, CLI conventions
+
+ADR 0022, 0023. `self-update` installs the latest GitHub release after a
+`[y/N]` and a SHA-256 check (tested against a local HTTP server on Linux; not
+on Windows or macOS, and the repository has no release yet, so the real
+GitHub path is untried). `scan --privesc` prints local privilege escalation
+CVE ids, best first; run on a dev machine it listed 8. The CLI now takes the
+target as an argument, `-o FILE`, `-q`, `-v -j -l`, `--no-color`; `update` is
+`update-db` (alias kept). The web UI still says `padalshik update` in one
+message (works through the alias; rebuild `web/dist` to change it).
+
 ## 2026-12-09: `just release`, notes scrubbed of machine details
 
 `justfile` (`just dist`, `just release vX.Y.Z`) wraps `scripts/release.sh` and

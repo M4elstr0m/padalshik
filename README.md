@@ -19,11 +19,11 @@ cargo build --release
 ```
 
 ```bash
-cargo run --release -- update
+cargo run --release -- update-db
 ```
 
 ```bash
-cargo run --release -- scan --host winrm://user@windows-host
+cargo run --release -- scan winrm://user@windows-host
 ```
 
 ```bash
