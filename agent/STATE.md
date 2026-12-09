@@ -1,5 +1,13 @@
 # State (newest first)
 
+## 2026-12-09: installers shipped with releases
+
+ADR 0024. `install.sh` and `install.ps1` are release assets: checksum check,
+per-user install, PATH, menu entry running `server --open` (new flag). Real
+test only of `install.sh` on Linux against a local release layout; the
+PowerShell script is unrun (no PowerShell here), macOS and the real
+`curl | sh` path untried since no release exists yet.
+
 ## 2026-12-09: upgrade, `scan --privesc`, CLI conventions
 
 ADR 0022, 0023. `upgrade` installs the latest GitHub release after a

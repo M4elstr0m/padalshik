@@ -96,7 +96,7 @@ publish_release() {
   fi
   git tag -a "$tag" -m "$NAME $version"
   git push origin "$tag"
-  if ! (cd dist && gh release create "$tag" "${assets[@]}" checksums.txt \
+  if ! (cd dist && gh release create "$tag" "${assets[@]}" checksums.txt install.sh install.ps1 \
     --title "$NAME $tag" --notes-file RELEASE_NOTES.md --verify-tag \
     "${flags[@]+"${flags[@]}"}"); then
     die "$tag was pushed but the release failed: fix the cause, then run gh release create $tag with the files in dist/"
@@ -112,6 +112,7 @@ mkdir -p dist/stage
 for target in $TARGETS; do build "$target"; done
 rm -rf dist/stage
 checksums
+cp scripts/install/install.sh scripts/install/install.ps1 dist/
 prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
 repo_url=
 if $publish; then repo_url=$(gh repo view --json url --jq .url); fi

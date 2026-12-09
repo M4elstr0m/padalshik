@@ -70,8 +70,12 @@ fn run(
             }
             None => scan(&mut out, screen, screen, options),
         },
-        Command::Server { port, cache_dir } => {
-            server::run(&mut out, port, cache_dir)?;
+        Command::Server {
+            port,
+            open,
+            cache_dir,
+        } => {
+            server::run(&mut out, port, cache_dir, open)?;
             Ok(ExitCode::SUCCESS)
         }
         Command::Upgrade { check, yes } => {

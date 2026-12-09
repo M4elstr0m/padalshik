@@ -15,39 +15,33 @@ It is read-only: it inventories a host (system packages, applications, language 
 
 [![Download](https://img.shields.io/badge/Download-Releases-181717?logo=github&logoColor=white&style=for-the-badge)](https://github.com/M4elstr0m/padalshik/releases/latest)
 
-[Download the archive](https://github.com/M4elstr0m/padalshik/releases/latest) for your platform from the releases page (`padalshik_VERSION_OS_ARCH`).
+The installer checks the download, puts `padalshik` on your PATH and adds an application menu entry that opens the web UI. Uninstall with `--uninstall` (Linux, macOS) or `-Uninstall` (Windows).
 
 ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=for-the-badge)
-
-```bash
-sha256sum -c checksums.txt --ignore-missing
-tar -xzf padalshik_*_linux_*.tar.gz
-cd padalshik_*_linux_*
-./padalshik update-db
-./padalshik scan
-```
-
 ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white&style=for-the-badge)
 
 ```bash
-shasum -a 256 -c checksums.txt --ignore-missing
-tar -xzf padalshik_*_macos_*.tar.gz
-cd padalshik_*_macos_*
-xattr -d com.apple.quarantine padalshik
-./padalshik update-db
-./padalshik scan
+curl -fsSL https://github.com/M4elstr0m/padalshik/releases/latest/download/install.sh | sh
 ```
 
 ![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xIDMuNWw5LjUtMS4zdjkuMUgxek0xMS43IDJsMTEuMy0xLjZ2MTAuOUgxMS43ek0xIDEyLjVoOS41djkuMUwxIDIwLjN6TTExLjcgMTIuNUgyM3YxMWwtMTEuMy0xLjZ6Ii8+PC9zdmc+&style=for-the-badge)
 
 ```powershell
-Expand-Archive padalshik_*_windows_*.zip -DestinationPath .
-cd padalshik_*_windows_*
-.\padalshik.exe update-db
-.\padalshik.exe scan
+irm https://github.com/M4elstr0m/padalshik/releases/latest/download/install.ps1 | iex
 ```
 
-`update-db` downloads the NVD data (about 255 MB) once, to check applications. Then:
+macOS gets the command only, no menu entry. The binaries are not signed: Windows SmartScreen may warn, and a binary unpacked by hand on macOS needs `xattr -d com.apple.quarantine padalshik`.
+
+Prefer no installer? [Download the archive](https://github.com/M4elstr0m/padalshik/releases/latest) for your platform and `checksums.txt`, check it with `sha256sum -c checksums.txt --ignore-missing` (`shasum -a 256 -c` on macOS), unpack it (`tar -xzf`, `Expand-Archive` for the zip) and run the binary.
+
+Then, on any system:
+
+```bash
+padalshik update-db
+padalshik scan
+```
+
+`update-db` downloads the NVD data (about 255 MB) once, to check applications. More:
 
 ```bash
 padalshik scan --help

@@ -1,5 +1,6 @@
 mod api;
 mod assets;
+mod browser;
 mod guard;
 mod jobs;
 mod reply;
@@ -19,7 +20,12 @@ struct App {
     jobs: Arc<Jobs>,
 }
 
-pub fn run(out: &mut impl Write, port: u16, cache: Option<PathBuf>) -> anyhow::Result<()> {
+pub fn run(
+    out: &mut impl Write,
+    port: u16,
+    cache: Option<PathBuf>,
+    open: bool,
+) -> anyhow::Result<()> {
     let server = Server::http(("127.0.0.1", port))
         .map_err(|error| anyhow!("cannot listen on 127.0.0.1:{port}: {error}"))?;
     let port = server
@@ -30,12 +36,13 @@ pub fn run(out: &mut impl Write, port: u16, cache: Option<PathBuf>) -> anyhow::R
         guard: Guard::new(port)?,
         jobs: Jobs::new(cache),
     });
-    writeln!(
-        out,
-        "padalshik web UI: http://127.0.0.1:{port}/#{}",
-        app.guard.token()
-    )?;
-    writeln!(out, "Open that link in a browser. Ctrl+C stops the server.")?;
+    let url = format!("http://127.0.0.1:{port}/#{}", app.guard.token());
+    writeln!(out, "padalshik web UI: {url}")?;
+    if open && browser::open(&url) {
+        writeln!(out, "Opened in your browser. Ctrl+C stops the server.")?;
+    } else {
+        writeln!(out, "Open that link in a browser. Ctrl+C stops the server.")?;
+    }
     out.flush()?;
     let server = Arc::new(server);
     let workers: Vec<_> = (0..WORKERS)

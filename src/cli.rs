@@ -39,6 +39,9 @@ pub enum Command {
     Server {
         #[arg(long, default_value_t = 8787)]
         port: u16,
+        /// Open the page in the default browser (the token is briefly visible in the process list)
+        #[arg(long)]
+        open: bool,
         /// Directory holding the data downloaded by `update-db`
         #[arg(long, alias = "cache", value_name = "DIRECTORY")]
         cache_dir: Option<PathBuf>,

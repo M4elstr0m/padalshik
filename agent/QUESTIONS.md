@@ -27,3 +27,5 @@
     someone actually scans Go binaries remotely on either platform.
 14. Sign releases (minisign or cosign) so `upgrade` can verify more than
     a checksum shipped in the same release? Needs a key you keep.
+15. Test `install.ps1` on a Windows machine and sign the binaries (SmartScreen,
+    Gatekeeper)? Needs a Windows host and a code signing certificate.
