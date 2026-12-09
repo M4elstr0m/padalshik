@@ -1,9 +1,9 @@
 # padalshik
 
-![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white&style=for-the-badge)
-![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=for-the-badge)
-![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white&style=for-the-badge)
-![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xIDMuNWw5LjUtMS4zdjkuMUgxek0xMS43IDJsMTEuMy0xLjZ2MTAuOUgxMS43ek0xIDEyLjVoOS41djkuMUwxIDIwLjN6TTExLjcgMTIuNUgyM3YxMWwtMTEuMy0xLjZ6Ii8+PC9zdmc+&style=for-the-badge)
+![Visitor Badge](https://visitor-badge.laobi.icu/badge?page_id=M4elstr0m.padalshik&left_text=Visitors&right_color=orange)
+![Stars Badge](https://img.shields.io/github/stars/M4elstr0m/padalshik?style=flat&color=yellow&label=Stars)
+![License Badge](https://img.shields.io/badge/License-PolyForm%20Internal%20Use%20License%201.0.0-lightgrey)
+![Go Version Badge](https://img.shields.io/badge/Go-26.0%2B-blue)
 
 ## What is it?
 
@@ -15,7 +15,7 @@ It is read-only: it inventories a host (system packages, applications, language 
 
 [![Download](https://img.shields.io/badge/Download-Releases-181717?logo=github&logoColor=white&style=for-the-badge)](https://github.com/M4elstr0m/padalshik/releases/latest)
 
-Download the archive for your platform from the releases page (`padalshik_VERSION_OS_ARCH`), together with `checksums.txt`.
+[Download the archive](https://github.com/M4elstr0m/padalshik/releases/latest) for your platform from the releases page (`padalshik_VERSION_OS_ARCH`).
 
 ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=for-the-badge)
 
