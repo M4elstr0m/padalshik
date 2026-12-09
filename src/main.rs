@@ -70,8 +70,8 @@ fn run(
             }
             None => scan(&mut out, screen, screen, options),
         },
-        Command::Server { port, cache } => {
-            server::run(&mut out, port, cache)?;
+        Command::Server { port, cache_dir } => {
+            server::run(&mut out, port, cache_dir)?;
             Ok(ExitCode::SUCCESS)
         }
         Command::Upgrade { check, yes } => {
@@ -82,10 +82,10 @@ fn run(
                 ExitCode::SUCCESS
             })
         }
-        Command::UpdateDb { cache } => {
-            let directory = cache
+        Command::UpdateDb { cache_dir } => {
+            let directory = cache_dir
                 .or_else(intel::default_directory)
-                .context("no cache directory, pass --cache")?;
+                .context("no cache directory, pass --cache-dir")?;
             intel::update(&directory, |year| eprintln!("downloading NVD {year}"))
                 .map_err(|error| anyhow!(error))?;
             writeln!(out, "NVD data saved in {}", directory.display())?;
@@ -109,7 +109,7 @@ fn scan(
         interactive: terminal.interactive && !options.quiet,
         ..terminal
     };
-    let cache = options.cache.clone().or_else(intel::default_directory);
+    let cache = options.cache_dir.clone().or_else(intel::default_directory);
     let scanned = report::busy::run(terminal, |progress: &Progress| {
         intel::scan(&inventory, cache.as_deref(), progress)
     });

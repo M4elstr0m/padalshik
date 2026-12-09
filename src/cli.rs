@@ -39,8 +39,8 @@ pub enum Command {
         #[arg(long, default_value_t = 8787)]
         port: u16,
         /// Directory holding the data downloaded by `update-db`
-        #[arg(long, value_name = "DIRECTORY")]
-        cache: Option<PathBuf>,
+        #[arg(long, alias = "cache", value_name = "DIRECTORY")]
+        cache_dir: Option<PathBuf>,
     },
     /// Update this program from the latest GitHub release (asks first)
     #[command(alias = "self-update")]
@@ -55,8 +55,8 @@ pub enum Command {
     /// Download the NVD data used to check applications (about 255 MB)
     #[command(name = "update-db", alias = "update")]
     UpdateDb {
-        #[arg(long, value_name = "DIRECTORY")]
-        cache: Option<PathBuf>,
+        #[arg(long, alias = "cache", value_name = "DIRECTORY")]
+        cache_dir: Option<PathBuf>,
     },
 }
 
@@ -111,8 +111,8 @@ pub struct Scan {
     #[arg(long)]
     pub exit_code: bool,
     /// Directory holding the data downloaded by `update-db`
-    #[arg(long, value_name = "DIRECTORY")]
-    pub cache: Option<PathBuf>,
+    #[arg(long, alias = "cache", value_name = "DIRECTORY")]
+    pub cache_dir: Option<PathBuf>,
     /// Write a CycloneDX 1.6 SBOM, with a VEX analysis per finding, to this file
     #[arg(long, value_name = "FILE")]
     pub sbom: Option<PathBuf>,
