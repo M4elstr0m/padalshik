@@ -135,7 +135,8 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - `web/` the web UI source (React, Tailwind). `web/dist` is the built output,
   committed and embedded in the binary.
 - `scripts/`, `justfile`, `.github/release-header.md` release automation, see
-  [RELEASING](agent/RELEASING.md).
+  [RELEASING](agent/RELEASING.md). `scripts/install/` holds the installers
+  shipped with each release (ADR 0024).
 - `docs/adr/` decisions.
 - `.githooks/` enforces commit size, message format, `.md` length, prompt immutability.
 

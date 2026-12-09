@@ -66,3 +66,6 @@ first. `docs`, `test`, `chore` and merge commits are left out.
 
 `upgrade` finds its download by name, so keep archives called
 `padalshik_VERSION_OS_ARCH.tar.gz` (zip on Windows) plus `checksums.txt`.
+
+`scripts/install/install.sh` and `install.ps1` are copied into `dist/` and
+uploaded with the archives; they download archives by the same names.
