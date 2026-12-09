@@ -1,7 +1,8 @@
 # padalshik
 
-START HERE: read [agent/PLAYBOOK.md](agent/PLAYBOOK.md), [agent/STATE.md](agent/STATE.md),
-[agent/QUESTIONS.md](agent/QUESTIONS.md), then [docs/adr/](docs/adr/).
+START HERE: read [agent/PLAYBOOK.md](agent/PLAYBOOK.md), [agent/NEXT.md](agent/NEXT.md),
+[agent/STATE.md](agent/STATE.md), [agent/QUESTIONS.md](agent/QUESTIONS.md), then
+[docs/adr/](docs/adr/).
 
 ## What it is
 
@@ -22,7 +23,9 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
   The only files written are in the tool's own local cache (data and history).
 - Check ALL software, not only the distribution's: AUR, Windows and macOS applications,
   Flatpak, Snap, language packages. Every CVE on the system counts.
-- Never report an unchecked component as safe. Show what was not covered.
+- Never report an unchecked component as safe. Show what was not covered: the
+  header counts it, `--verbose` and the web UI's Coverage tab list it. The
+  default report hides the list by user decision (ADR 0020).
 - NVD and EUVD lead. Other sources complement them (ADR 0009).
 - Think both ways: whatever makes it efficient helps defenders and attackers. Report
   from an attacker's view too, while the tool itself stays read-only.
@@ -54,6 +57,20 @@ cargo run --release -- update
 cargo run --release -- inventory --json
 ```
 
+Filtered, full-column and exported views of a scan:
+
+```bash
+cargo run --release -- scan --min-cvss 7 --verbose
+```
+
+```bash
+cargo run --release -- scan --csv
+```
+
+```bash
+cargo run --release -- scan --sbom sbom.json
+```
+
 Web UI (prints a URL with the access token), and its frontend rebuild:
 
 ```bash
@@ -81,7 +98,7 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - `src/` code. `src/inventory/` reads the host, `src/intel/` queries CVE sources,
   `src/report/` filters and prints.
 - `agent/` working notes: [PLAYBOOK](agent/PLAYBOOK.md), [STATE](agent/STATE.md),
-  [QUESTIONS](agent/QUESTIONS.md), [TESTING](agent/TESTING.md), [SOURCES](agent/SOURCES.md),
+  [QUESTIONS](agent/QUESTIONS.md), [NEXT](agent/NEXT.md), [TESTING](agent/TESTING.md), [SOURCES](agent/SOURCES.md),
   [MATCHING](agent/MATCHING.md).
 - `web/` the web UI source (React, Tailwind). `web/dist` is the built output,
   committed and embedded in the binary.

@@ -1,5 +1,13 @@
 # State (newest first)
 
+## 2026-12-09: handoff notes
+
+Added [NEXT.md](NEXT.md) (what exists, what is not proven, known limits, ideas,
+an hour-long review checklist) and ADRs 0018 to 0020 for decisions that only
+lived in this log (SBOM/VEX, Go modules from binaries, coverage behind
+`--verbose`). CLAUDE.md no longer contradicts that last decision and lists the
+newer flags. No code changed.
+
 ## 2026-12-07: stale distribution advisories ruled out by NVD fix bounds
 
 User question: is the Critical openssl CVE-2022-2068 real? No. It came from
