@@ -32,7 +32,7 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
 - Think both ways: whatever makes it efficient helps defenders and attackers. Report
   from an attacker's view too, while the tool itself stays read-only.
 - Every `.md` file is at most 250 lines. README has three parts only: what is it, how to use, how to build.
-- Never edit `INITIAL_PROMPT.md`.
+- Never edit `INITIAL_PROMPT.md` unless the owner asks (the hook then needs `ALLOW_PROMPT_EDIT=1`).
 - Branch from `dev`. Conventional commits, present tense, at most 120 changed lines.
 - No AI attribution in commits or PRs. No explanatory doc comments in code.
 - No em dash, no spaced hyphen as a sentence connector.

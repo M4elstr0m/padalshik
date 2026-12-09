@@ -1,9 +1,9 @@
 #!/bin/sh
 fail() { echo "pre-commit: $1" >&2; exit 1; }
 
-if git rev-parse -q --verify HEAD >/dev/null &&
+if [ -z "$ALLOW_PROMPT_EDIT" ] && git rev-parse -q --verify HEAD >/dev/null &&
    ! git diff --cached --quiet HEAD -- INITIAL_PROMPT.md; then
-    fail "INITIAL_PROMPT.md is immutable"
+    fail "INITIAL_PROMPT.md is immutable (the owner can commit it with ALLOW_PROMPT_EDIT=1)"
 fi
 
 for file in $(git diff --cached --name-only --diff-filter=ACMR -- '*.md' ':(exclude)vendor/**'); do
