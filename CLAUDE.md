@@ -31,7 +31,7 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
 - NVD and EUVD lead. Other sources complement them (ADR 0009).
 - Think both ways: whatever makes it efficient helps defenders and attackers. Report
   from an attacker's view too, while the tool itself stays read-only.
-- Every `.md` file is at most 250 lines. README stays bare.
+- Every `.md` file is at most 250 lines. README has three parts only: what is it, how to use, how to build.
 - Never edit `INITIAL_PROMPT.md`.
 - Branch from `dev`. Conventional commits, present tense, at most 120 changed lines.
 - No AI attribution in commits or PRs. No explanatory doc comments in code.
