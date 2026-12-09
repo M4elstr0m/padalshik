@@ -73,7 +73,7 @@ a wrong `Host`, 405 for `POST /app.js`, 400 for a target starting with `-`.
 
 ## Debian container, install and read-only proof
 
-`scripts/test-debian.sh` (needs docker and `dist/` from `release.sh`): installs
+`scripts/test-debian.sh` (needs `dist/` from `release.sh` and `sudo`, or `DOCKER=podman` rootless): installs
 the release with `install.sh` in `debian:stable-slim`, runs `update-db` and
 three scans, and prints what `docker diff` shows changed by the scans. Only the
 cache and history may appear.
