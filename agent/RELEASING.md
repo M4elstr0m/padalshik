@@ -18,6 +18,17 @@ A version with a `-` (`0.2.0-rc.1`) becomes a pre-release. Publishing refuses a
 dirty tree, a branch other than `main` (`RELEASE_BRANCH`), a `main` that is
 not pushed, and a tag that already exists locally or on origin.
 
+## With just
+
+`just dist` builds the default targets into `dist/` through the script.
+`just release v0.1.0` checks that the tag matches `Cargo.toml`, that you are
+on `main` with a clean tree, runs `dist`, creates and pushes the tag, then runs
+`gh release create` with every file in `dist/`, the title `padalshik v0.1.0`,
+the text of `.github/release-header.md` first and GitHub's generated notes
+after it. A tag with a `-` is a pre-release. It is the alternative to
+`scripts/release.sh --publish`, whose notes come from conventional commits.
+Neither has run against GitHub yet.
+
 ## Targets
 
 Default: `x86_64`, `aarch64` and `armv7` Linux (musl, static, so any distro and

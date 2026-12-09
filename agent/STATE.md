@@ -1,5 +1,13 @@
 # State (newest first)
 
+## 2026-12-09: `just release`, notes scrubbed of machine details
+
+`justfile` (`just dist`, `just release vX.Y.Z`) wraps `scripts/release.sh` and
+publishes with `gh release create`: title `padalshik vX.Y.Z`, every file in
+`dist/`, `.github/release-header.md` first, then `--generate-notes`. Not run
+(no GitHub repository yet); only parsed with `just --list`. The notes no
+longer name the dev machine's distro, kernel or terminal emulator.
+
 ## 2026-12-09: release script (`scripts/release.sh`)
 
 ADR 0021. `gh` only, no API token: build per target, tar.gz (zip for

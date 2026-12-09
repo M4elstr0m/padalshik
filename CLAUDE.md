@@ -91,6 +91,14 @@ scripts/release.sh --targets host
 scripts/release.sh --publish --draft
 ```
 
+The justfile recipe: same build, then tag, push and `gh release create` with
+`.github/release-header.md` above GitHub's generated notes (tag must match
+`Cargo.toml`):
+
+```bash
+just release v0.1.0
+```
+
 Remote, nothing written on the target:
 
 ```bash
@@ -112,7 +120,8 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
   [MATCHING](agent/MATCHING.md).
 - `web/` the web UI source (React, Tailwind). `web/dist` is the built output,
   committed and embedded in the binary.
-- `scripts/` release automation, see [RELEASING](agent/RELEASING.md).
+- `scripts/`, `justfile`, `.github/release-header.md` release automation, see
+  [RELEASING](agent/RELEASING.md).
 - `docs/adr/` decisions.
 - `.githooks/` enforces commit size, message format, `.md` length, prompt immutability.
 
