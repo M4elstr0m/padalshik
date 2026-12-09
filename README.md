@@ -9,6 +9,8 @@
 
 Common Vulnerability and Exposures (CVE) scanner for all your operating systems & third party apps. Linux-first.
 
+**Educational Purposes Only.** Use it only on systems you own or are authorized to audit.
+
 It is read-only: it inventories a host (system packages, applications, language packages, Go modules), then lists the CVEs affecting those versions, with CISA KEV, EPSS and public exploit data. For hardening and authorized pentests.
 
 ## How to use?
