@@ -35,6 +35,7 @@ pub fn scan(
             outcome.unmatched
         }
         Err(error) => {
+            report.nvd_missing = true;
             report.warnings.push(format!(
                 "NOTHING was checked against NVD ({error}). Run `padalshik update-db`"
             ));
