@@ -10,7 +10,7 @@ mod enrich;
 mod euvd;
 mod exposure;
 pub mod finding;
-mod http;
+pub mod http;
 mod language;
 mod nvd;
 mod osv;

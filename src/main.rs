@@ -5,6 +5,7 @@ mod inventory;
 mod model;
 mod progress;
 mod report;
+mod selfupdate;
 mod server;
 
 use anyhow::{Context, anyhow};
@@ -50,6 +51,14 @@ fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
         Command::Server { port, cache } => {
             server::run(&mut out, port, cache)?;
             Ok(ExitCode::SUCCESS)
+        }
+        Command::SelfUpdate { check, yes } => {
+            let newer = selfupdate::run(&mut out, check, yes).map_err(|error| anyhow!(error))?;
+            Ok(if check && newer {
+                ExitCode::FAILURE
+            } else {
+                ExitCode::SUCCESS
+            })
         }
         Command::Update { cache } => {
             let directory = cache
