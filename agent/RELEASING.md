@@ -63,3 +63,6 @@ Windows archive needs `zip`, `bsdtar` or `python3`.
 `scripts/release-notes.sh [PREVIOUS_TAG]` prints the notes alone: `feat`, `fix`,
 `perf` and `refactor` commits since the last tag, breaking (`type!:`) ones
 first. `docs`, `test`, `chore` and merge commits are left out.
+
+`self-update` finds its download by name, so keep archives called
+`padalshik_VERSION_OS_ARCH.tar.gz` (zip on Windows) plus `checksums.txt`.
