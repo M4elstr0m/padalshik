@@ -30,4 +30,6 @@ default has to be harmless.
 
 - One machine must be able to cross compile every target.
 - macOS from Linux through zig is untested here.
+- `just release` wraps the same build with GitHub's generated notes under a
+  fixed header, for when conventional commit notes are not wanted.
 - No signing, no Homebrew or winget manifests, no SBOM attached.
