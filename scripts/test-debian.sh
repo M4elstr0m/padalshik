@@ -45,10 +45,10 @@ echo "== baseline of the filesystem"
 
 echo "== scan (table, privesc, json)"
 table=$(run /root/.local/bin/padalshik scan -q --no-color)
-printf '%s\n' "$table" | head -12
+printf '%s\n' "$table" | sed -n 1,12p
 privesc=$(run /root/.local/bin/padalshik scan -q --privesc)
 printf 'privesc ids: %s\n' "$(printf '%s\n' "$privesc" | grep -c .)"
-printf '%s\n' "$privesc" | head -5
+printf '%s\n' "$privesc" | sed -n 1,5p
 json=$(run /root/.local/bin/padalshik scan -q --json)
 printf 'json bytes: %s\n' "${#json}"
 "$docker" diff "$name" | sort >"$diffs/after"
