@@ -12,7 +12,7 @@
    targets? Default: yes, with the offline workflow (`inventory --json` on the
    target, `scan --inventory` elsewhere) for when it is not.
 6. When should `dev` go to `main`? Default: only when you say.
-7. Which license? Default: none.
+7. License: PolyForm Internal Use 1.0.0 (LICENSE), decided 2026-12-09.
 12. Match legacy Windows (XP, Vista, 7, Server 2008) by service pack and
     edition against NVD, instead of only by build number? Needed for the OS
     itself to be checked on those systems; applications already work.
