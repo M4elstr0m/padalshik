@@ -18,6 +18,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     /// Show system, users, services and packages (no network needed)
+    #[command(visible_alias = "i")]
     Inventory {
         #[arg(short, long)]
         json: bool,
@@ -32,7 +33,7 @@ pub enum Command {
         insecure: bool,
     },
     /// Look up the CVEs affecting installed packages
-    #[command(after_help = SCAN_EXAMPLES)]
+    #[command(visible_alias = "s", after_help = SCAN_EXAMPLES)]
     Scan(Scan),
     /// Serve a local web UI: search findings, start scans (loopback only)
     Server {
@@ -43,7 +44,7 @@ pub enum Command {
         cache_dir: Option<PathBuf>,
     },
     /// Update this program from the latest GitHub release (asks first)
-    #[command(alias = "self-update")]
+    #[command(visible_alias = "u", alias = "self-update")]
     Upgrade {
         /// Only say whether a newer release exists (exit 1 when there is one)
         #[arg(long)]
@@ -87,10 +88,10 @@ pub struct Scan {
     #[arg(short, long)]
     pub json: bool,
     /// Print the findings table as CSV instead (RFC 4180, stdout)
-    #[arg(long, conflicts_with = "json")]
+    #[arg(short, long, conflicts_with = "json")]
     pub csv: bool,
     /// Print only the CVE ids a local attacker could use to gain privileges, best first
-    #[arg(long, conflicts_with_all = ["json", "csv"])]
+    #[arg(short, long, conflicts_with_all = ["json", "csv"])]
     pub privesc: bool,
     /// List the items for which no source has any record
     #[arg(long)]
@@ -108,7 +109,7 @@ pub struct Scan {
     #[arg(short, long, value_name = "N")]
     pub limit: Option<usize>,
     /// Exit with code 1 when a finding matches the filters
-    #[arg(long)]
+    #[arg(short = 'x', long)]
     pub exit_code: bool,
     /// Directory holding the data downloaded by `update-db`
     #[arg(long, alias = "cache", value_name = "DIRECTORY")]
@@ -121,9 +122,9 @@ pub struct Scan {
 const SCAN_EXAMPLES: &str = "\
 Examples:
   padalshik scan                          this host, table
-  padalshik scan admin@10.0.0.5 --kev     a server over ssh, exploited CVEs only
-  padalshik scan --privesc                local privilege escalation CVE ids, best first
-  padalshik scan -j -o report.json        JSON in a file
-  padalshik scan --csv --min-cvss 7       CSV of the serious ones
+  padalshik s admin@10.0.0.5 -k           a server over ssh, exploited CVEs only
+  padalshik s -p                          local privilege escalation CVE ids, best first
+  padalshik s -j -o report.json           JSON in a file
+  padalshik s -c --min-cvss 7             CSV of the serious ones
 
 Exit codes: 0 done, 1 findings with --exit-code, 2 failed or nothing could be checked";

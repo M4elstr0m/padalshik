@@ -11,10 +11,10 @@ pub struct Filter {
     #[arg(long, value_name = "PROBABILITY")]
     pub min_epss: Option<f64>,
     /// Keep only CVEs in the CISA Known Exploited Vulnerabilities catalog
-    #[arg(long)]
+    #[arg(short, long)]
     pub kev: bool,
     /// Keep only findings that have a fixed version
-    #[arg(long, alias = "fixable")]
+    #[arg(short = 'f', long, alias = "fixable")]
     pub only_fixed: bool,
     /// Also list uncertain matches (name only, or no usable version range)
     #[arg(long)]
@@ -26,7 +26,7 @@ pub struct Filter {
     #[arg(long)]
     pub show_ruled_out: bool,
     /// Keep only findings that were not there at the previous scan of this host
-    #[arg(long)]
+    #[arg(short, long)]
     pub new: bool,
 }
 
