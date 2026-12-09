@@ -27,7 +27,8 @@
 
 - Update docs in the same branch as the code they describe.
 - A real decision gets an ADR in `docs/adr/NNNN-short-title.md`.
-- Before stopping, add an entry at the top of [STATE.md](STATE.md).
+- Before stopping, add an entry at the top of [STATE.md](STATE.md) and keep
+  [NEXT.md](NEXT.md) true: move what you proved or fixed out of its lists.
 - Short factual sentences. At most 250 lines per file. Split by topic and link.
 
 ## Code
