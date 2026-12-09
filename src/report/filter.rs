@@ -14,8 +14,8 @@ pub struct Filter {
     #[arg(long)]
     pub kev: bool,
     /// Keep only findings that have a fixed version
-    #[arg(long)]
-    pub fixable: bool,
+    #[arg(long, alias = "fixable")]
+    pub only_fixed: bool,
     /// Also list uncertain matches (name only, or no usable version range)
     #[arg(long)]
     pub show_uncertain: bool,
@@ -39,7 +39,7 @@ impl Filter {
             at_least(f.cvss, self.min_cvss)
                 && at_least(f.epss, self.min_epss)
                 && (!self.kev || f.kev)
-                && (!self.fixable || f.fixed.is_some())
+                && (!self.only_fixed || f.fixed.is_some())
                 && (!self.new || f.new)
         });
         let mut hidden = Hidden::default();
