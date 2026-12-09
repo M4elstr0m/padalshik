@@ -7,6 +7,7 @@ pub mod inventory;
 mod overview;
 mod pixelart;
 mod priorities;
+pub mod privesc;
 pub(crate) mod reach;
 mod render;
 pub mod sbom;
