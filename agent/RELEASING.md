@@ -69,3 +69,15 @@ first. `docs`, `test`, `chore` and merge commits are left out.
 
 `scripts/install/install.sh` and `install.ps1` are copied into `dist/` and
 uploaded with the archives; they download archives by the same names.
+
+## macOS binaries
+
+Verified on 2026-12-09: the two musl Linux targets and `x86_64-pc-windows-gnu`
+cross compile with zig and `cargo-zigbuild` (static ELF, PE). The macOS
+targets do NOT: the linker needs Apple's SDK (Security and CoreFoundation
+frameworks), which is not installed on Linux and is not ours to ship. The
+script stops early with that message, and the justfile only adds the macOS
+targets on a Mac or when `SDKROOT` points at a `MacOSX.sdk`. So build the
+macOS archives on a Mac (`scripts/release.sh --targets "x86_64-apple-darwin
+aarch64-apple-darwin"`) and add them with `gh release upload vX.Y.Z dist/*`.
+Until then `install.sh` has nothing to download on macOS.
