@@ -75,6 +75,34 @@ run_checks() {
   "$CARGO" test
 }
 
+notes() {
+  scripts/release-notes.sh "$prev"
+  printf "\nVerify a download with \`sha256sum -c checksums.txt\`.\n"
+  if [ -n "$repo_url" ] && [ -n "$prev" ]; then
+    printf '\n[Full changelog](%s/compare/%s...%s)\n' "$repo_url" "$prev" "$tag"
+  fi
+}
+
+publish_release() {
+  local repo flags=() answer
+  repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+  info "release $tag of $repo: ${#assets[@]} archives and checksums.txt"
+  if $draft; then flags+=(--draft); fi
+  case $version in *-*) flags+=(--prerelease) ;; esac
+  if ! $yes; then
+    (: </dev/tty) 2>/dev/null || die "no terminal to ask on: pass --yes"
+    read -r -p "Tag and publish on $repo? [y/N] " answer </dev/tty
+    [ "$answer" = y ] || [ "$answer" = Y ] || die "cancelled"
+  fi
+  git tag -a "$tag" -m "$NAME $version"
+  git push origin "$tag"
+  if ! (cd dist && gh release create "$tag" "${assets[@]}" checksums.txt \
+    --title "$NAME $tag" --notes-file RELEASE_NOTES.md --verify-tag \
+    "${flags[@]+"${flags[@]}"}"); then
+    die "$tag was pushed but the release failed: fix the cause, then run gh release create $tag with the files in dist/"
+  fi
+}
+
 preflight
 run_checks
 epoch=$(git log -1 --format=%ct)
@@ -84,5 +112,14 @@ mkdir -p dist/stage
 for target in $TARGETS; do build "$target"; done
 rm -rf dist/stage
 checksums
+prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+repo_url=
+if $publish; then repo_url=$(gh repo view --json url --jq .url); fi
+notes >dist/RELEASE_NOTES.md
 info "built $tag in dist/:"
 ls -1 dist >&2
+if $publish; then
+  publish_release
+else
+  info "dry run: nothing was tagged or pushed. Publish with: scripts/release.sh --publish [--draft]"
+fi
