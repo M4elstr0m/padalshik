@@ -14,7 +14,7 @@ use cli::{Cli, Command, Scan};
 use inventory::Host;
 use model::Inventory;
 use progress::Progress;
-use report::Screen;
+use report::{ColorChoice, Screen};
 use std::{fs, io, io::Write, path::Path, process::ExitCode};
 
 const FAILED: u8 = 2;
@@ -30,16 +30,23 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
-    let screen = Screen::detect(color);
+fn run(
+    Cli {
+        color,
+        no_color,
+        command,
+    }: Cli,
+) -> anyhow::Result<ExitCode> {
+    let screen = Screen::detect(if no_color { ColorChoice::Never } else { color });
     let mut out = io::stdout().lock();
     match command {
         Command::Inventory {
             json,
+            target,
             host,
             insecure,
         } => {
-            let inventory = collect(host.as_deref(), insecure)?;
+            let inventory = collect(target.or(host).as_deref(), insecure)?;
             if json {
                 writeln!(out, "{}", serde_json::to_string_pretty(&inventory)?)?;
             } else {
@@ -47,7 +54,22 @@ fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Command::Scan(options) => scan(&mut out, screen, options),
+        Command::Scan(options) => match options.output.clone() {
+            Some(path) => {
+                let file = fs::File::create(&path)
+                    .with_context(|| format!("cannot write {}", path.display()))?;
+                let mut file = io::BufWriter::new(file);
+                let plain = Screen {
+                    color: false,
+                    ..screen
+                };
+                let code = scan(&mut file, plain, screen, options)?;
+                file.flush()?;
+                eprintln!("report saved in {}", path.display());
+                Ok(code)
+            }
+            None => scan(&mut out, screen, screen, options),
+        },
         Command::Server { port, cache } => {
             server::run(&mut out, port, cache)?;
             Ok(ExitCode::SUCCESS)
@@ -60,7 +82,7 @@ fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
                 ExitCode::SUCCESS
             })
         }
-        Command::Update { cache } => {
+        Command::UpdateDb { cache } => {
             let directory = cache
                 .or_else(intel::default_directory)
                 .context("no cache directory, pass --cache")?;
@@ -72,13 +94,23 @@ fn run(Cli { color, command }: Cli) -> anyhow::Result<ExitCode> {
     }
 }
 
-fn scan(out: &mut impl Write, screen: Screen, options: Scan) -> anyhow::Result<ExitCode> {
+fn scan(
+    out: &mut impl Write,
+    screen: Screen,
+    terminal: Screen,
+    mut options: Scan,
+) -> anyhow::Result<ExitCode> {
+    options.host = options.target.take().or(options.host.take());
     let inventory = match &options.inventory {
         Some(path) => load(path)?,
         None => collect(options.host.as_deref(), options.insecure)?,
     };
+    let terminal = Screen {
+        interactive: terminal.interactive && !options.quiet,
+        ..terminal
+    };
     let cache = options.cache.clone().or_else(intel::default_directory);
-    let scanned = report::busy::run(screen, |progress: &Progress| {
+    let scanned = report::busy::run(terminal, |progress: &Progress| {
         intel::scan(&inventory, cache.as_deref(), progress)
     });
     let mut report = scanned.map_err(|error| anyhow!(error))?;

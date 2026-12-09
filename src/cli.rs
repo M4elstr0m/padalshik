@@ -8,6 +8,9 @@ pub struct Cli {
     /// When to color the output
     #[arg(long, global = true, value_enum, default_value_t)]
     pub color: ColorChoice,
+    /// Never color the output (same as --color never; NO_COLOR is honored too)
+    #[arg(long, global = true, conflicts_with = "color")]
+    pub no_color: bool,
     #[command(subcommand)]
     pub command: Command,
 }
@@ -16,16 +19,20 @@ pub struct Cli {
 pub enum Command {
     /// Show system, users, services and packages (no network needed)
     Inventory {
-        #[arg(long)]
+        #[arg(short, long)]
         json: bool,
-        /// Read a remote host: ssh (default), winrm://, or winrm+http://
-        #[arg(long, value_name = "[SCHEME://]USER@HOST")]
+        /// Remote host to read: ssh (default), winrm://, or winrm+http://
+        #[arg(value_name = "[SCHEME://]USER@HOST", conflicts_with = "host")]
+        target: Option<String>,
+        /// Same as the positional target
+        #[arg(long, value_name = "[SCHEME://]USER@HOST", hide = true)]
         host: Option<String>,
         /// Accept the remote host's TLS certificate unverified (winrm only)
         #[arg(long)]
         insecure: bool,
     },
     /// Look up the CVEs affecting installed packages
+    #[command(after_help = SCAN_EXAMPLES)]
     Scan(Scan),
     /// Serve a local web UI: search findings, start scans (loopback only)
     Server {
@@ -46,7 +53,8 @@ pub enum Command {
         yes: bool,
     },
     /// Download the NVD data used to check applications (about 255 MB)
-    Update {
+    #[command(name = "update-db", alias = "update")]
+    UpdateDb {
         #[arg(long, value_name = "DIRECTORY")]
         cache: Option<PathBuf>,
     },
@@ -59,17 +67,24 @@ pub struct Scan {
     /// Scan a saved `inventory --json` file instead of this host, "-" for stdin
     #[arg(long, value_name = "FILE")]
     pub inventory: Option<PathBuf>,
-    /// Scan a remote host over ssh: data stays here, nothing is written there
+    /// Remote host to scan (ssh, winrm://, winrm+http://): data stays here, nothing is written there
+    #[arg(
+        value_name = "[SCHEME://]USER@HOST",
+        conflicts_with_all = ["inventory", "host"]
+    )]
+    pub target: Option<String>,
+    /// Same as the positional target
     #[arg(
         long,
         value_name = "[SCHEME://]USER@HOST",
-        conflicts_with = "inventory"
+        conflicts_with = "inventory",
+        hide = true
     )]
     pub host: Option<String>,
     /// Accept the remote host's TLS certificate unverified (winrm only)
     #[arg(long)]
     pub insecure: bool,
-    #[arg(long)]
+    #[arg(short, long)]
     pub json: bool,
     /// Print the findings table as CSV instead (RFC 4180, stdout)
     #[arg(long, conflicts_with = "json")]
@@ -81,10 +96,16 @@ pub struct Scan {
     #[arg(long)]
     pub show_unrecorded: bool,
     /// Show coverage caveats, unchecked items, and extra columns (COND, NEW, AGE, MATCH)
-    #[arg(long)]
+    #[arg(short, long)]
     pub verbose: bool,
+    /// Do not animate the scan progress
+    #[arg(short, long)]
+    pub quiet: bool,
+    /// Write the report to this file instead of stdout (no color codes)
+    #[arg(short, long, value_name = "FILE")]
+    pub output: Option<PathBuf>,
     /// Print only the first N findings (default: all of them)
-    #[arg(long, value_name = "N")]
+    #[arg(short, long, value_name = "N")]
     pub limit: Option<usize>,
     /// Exit with code 1 when a finding matches the filters
     #[arg(long)]
@@ -96,3 +117,13 @@ pub struct Scan {
     #[arg(long, value_name = "FILE")]
     pub sbom: Option<PathBuf>,
 }
+
+const SCAN_EXAMPLES: &str = "\
+Examples:
+  padalshik scan                          this host, table
+  padalshik scan admin@10.0.0.5 --kev     a server over ssh, exploited CVEs only
+  padalshik scan --privesc                local privilege escalation CVE ids, best first
+  padalshik scan -j -o report.json        JSON in a file
+  padalshik scan --csv --min-cvss 7       CSV of the serious ones
+
+Exit codes: 0 done, 1 findings with --exit-code, 2 failed or nothing could be checked";
