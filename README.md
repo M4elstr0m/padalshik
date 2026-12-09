@@ -3,7 +3,7 @@
 ![Visitor Badge](https://visitor-badge.laobi.icu/badge?page_id=M4elstr0m.padalshik&left_text=Visitors&right_color=orange)
 ![Stars Badge](https://img.shields.io/github/stars/M4elstr0m/padalshik?style=flat&color=yellow&label=Stars)
 ![License Badge](https://img.shields.io/badge/License-PolyForm%20Internal%20Use%20License%201.0.0-lightgrey)
-![Go Version Badge](https://img.shields.io/badge/Go-26.0%2B-blue)
+![Rust Badge](https://img.shields.io/badge/Rust-2024%20edition-orange?logo=rust&logoColor=white)
 
 ## What is it?
 
