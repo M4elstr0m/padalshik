@@ -34,10 +34,14 @@ echo "== update-db, then the baseline of the filesystem"
 run /root/.local/bin/padalshik update-db
 "$docker" diff "$name" | sort >"$diffs/before"
 
-echo "== scan (inventory, privesc, json)"
-run /root/.local/bin/padalshik scan -q --no-color | head -12
-run /root/.local/bin/padalshik scan -q --privesc | head -5
-run sh -c '/root/.local/bin/padalshik scan -q --json | head -c 200'; echo
+echo "== scan (table, privesc, json)"
+table=$(run /root/.local/bin/padalshik scan -q --no-color)
+printf '%s\n' "$table" | head -12
+privesc=$(run /root/.local/bin/padalshik scan -q --privesc)
+printf 'privesc ids: %s\n' "$(printf '%s\n' "$privesc" | grep -c .)"
+printf '%s\n' "$privesc" | head -5
+json=$(run /root/.local/bin/padalshik scan -q --json)
+printf 'json bytes: %s\n' "${#json}"
 "$docker" diff "$name" | sort >"$diffs/after"
 
 echo "== changes made by the scans (expect only the cache and history)"
