@@ -28,7 +28,7 @@ pub fn default_directory() -> Option<PathBuf> {
 }
 
 /// `Err` names what is missing or stale; callers fold it into the same
-/// "run `padalshik update`" message used for a missing cache directory.
+/// "run `padalshik update-db`" message used for a missing cache directory.
 pub fn check_schema(directory: &Path) -> io::Result<()> {
     let found = fs::read_to_string(directory.join(VERSION_FILE)).unwrap_or_default();
     if found.trim() == SCHEMA_VERSION {

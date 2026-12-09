@@ -38,7 +38,7 @@ pub enum Command {
     Server {
         #[arg(long, default_value_t = 8787)]
         port: u16,
-        /// Directory holding the data downloaded by `update`
+        /// Directory holding the data downloaded by `update-db`
         #[arg(long, value_name = "DIRECTORY")]
         cache: Option<PathBuf>,
     },
@@ -110,7 +110,7 @@ pub struct Scan {
     /// Exit with code 1 when a finding matches the filters
     #[arg(long)]
     pub exit_code: bool,
-    /// Directory holding the data downloaded by `update`
+    /// Directory holding the data downloaded by `update-db`
     #[arg(long, value_name = "DIRECTORY")]
     pub cache: Option<PathBuf>,
     /// Write a CycloneDX 1.6 SBOM, with a VEX analysis per finding, to this file

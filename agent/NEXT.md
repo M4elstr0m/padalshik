@@ -6,7 +6,7 @@ is the current picture: what exists, what is not proven, what to check next.
 ## What exists
 
 - `scan` (terminal report), `--csv`, `--json`, `--sbom FILE` (CycloneDX with VEX),
-  `inventory`, `update`, `server` (local web UI, port 8787).
+  `inventory`, `update-db`, `self-update`, `server` (local web UI, port 8787).
 - Sources: NVD and EUVD lead, distribution advisories, OSV for language
   packages (PyPI, npm, crates.io, Go), CISA KEV, EPSS, pocindex.io.
 - Go modules are read from the binaries that embed them (ADR 0019).

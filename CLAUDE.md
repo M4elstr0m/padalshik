@@ -50,7 +50,7 @@ cargo run --release -- scan
 ```
 
 ```bash
-cargo run --release -- update
+cargo run --release -- update-db
 ```
 
 ```bash
@@ -102,11 +102,11 @@ just release v0.1.0
 Remote, nothing written on the target:
 
 ```bash
-cargo run --release -- scan --host user@server
+cargo run --release -- scan user@server
 ```
 
 ```bash
-cargo run --release -- scan --host winrm://user@windows-host
+cargo run --release -- scan winrm://user@windows-host
 ```
 
 Offline target: save `inventory --json` there, run `scan --inventory file` elsewhere.
@@ -148,7 +148,7 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
 - A changed `cves.tsv`/`products-*.tsv` column layout needs a `SCHEMA_VERSION`
   bump (`nvd/store.rs`). Without it, an old cache silently enriches nothing
   (fixed-arity destructuring in `details.rs` fails on every line) instead of
-  telling the user to run `update`.
+  telling the user to run `update-db`.
 - `pocindex.io` blocks bursts too and is asked slowly, capped per scan.
 - A winrm-rs `Shell` borrows its `WinrmClient`: opening a new shell per command
   avoids that lifetime, at the cost of one extra round trip each.
