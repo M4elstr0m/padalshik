@@ -47,10 +47,17 @@ impl Http {
     }
 
     pub fn download(&self, url: &str) -> Result<impl std::io::Read, String> {
-        let request = self.0.get(url).config();
-        let request = request.timeout_global(Some(DOWNLOAD_TIMEOUT)).build();
-        let response = request.call().map_err(|error| format!("{url}: {error}"))?;
-        Ok(response.into_body().into_reader())
+        let mut attempt = 1;
+        loop {
+            let request = self.0.get(url).config();
+            let request = request.timeout_global(Some(DOWNLOAD_TIMEOUT)).build();
+            match request.call() {
+                Ok(response) => return Ok(response.into_body().into_reader()),
+                Err(error) if attempt == ATTEMPTS => return Err(format!("{url}: {error}")),
+                Err(_) => thread::sleep(Duration::from_secs(2 * u64::from(attempt))),
+            }
+            attempt += 1;
+        }
     }
 
     pub fn post(&self, url: &str, body: &Value) -> Result<Value, String> {
