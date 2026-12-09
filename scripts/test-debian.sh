@@ -30,8 +30,17 @@ echo "== install"
 run env PADALSHIK_BASE_URL=file:///rel PADALSHIK_VERSION="$version" PATH=/usr/bin:/bin sh /install.sh
 run sh -c '/root/.local/bin/padalshik --version'
 
-echo "== update-db, then the baseline of the filesystem"
-run /root/.local/bin/padalshik update-db
+home=$(getent passwd "${SUDO_USER:-$USER}" | cut -d: -f6)
+host_cache=${CACHE:-$home/.cache/padalshik}
+if [ -z "${FRESH_DB:-}" ] && [ -d "$host_cache" ]; then
+  echo "== NVD data copied from $host_cache (FRESH_DB=1 downloads it instead)"
+  run mkdir -p /root/.cache
+  "$docker" cp "$host_cache" "$name:/root/.cache/padalshik"
+else
+  echo "== update-db"
+  run /root/.local/bin/padalshik update-db
+fi
+echo "== baseline of the filesystem"
 "$docker" diff "$name" | sort >"$diffs/before"
 
 echo "== scan (table, privesc, json)"
