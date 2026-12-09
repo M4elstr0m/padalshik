@@ -26,6 +26,9 @@ build() {
     *) die "unsupported target $target" ;;
   esac
   arch=${target%%-*}
+  if [ "$os" = macos ] && [ "$(uname -s)" != Darwin ] && [ -z "${SDKROOT:-}" ]; then
+    die "$target needs a macOS SDK to link: build on a Mac, or set SDKROOT to a MacOSX.sdk directory"
+  fi
   build_cmd=("$CARGO" build)
   if [ "$target" != "$host" ] && command -v cargo-zigbuild >/dev/null && [ "$CARGO" = cargo ]; then
     build_cmd=("$CARGO" zigbuild)
