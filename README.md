@@ -3,7 +3,7 @@
 ![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white&style=for-the-badge)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=for-the-badge)
 ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white&style=for-the-badge)
-![Windows](https://img.shields.io/badge/Windows-0078D4?style=for-the-badge)
+![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xIDMuNWw5LjUtMS4zdjkuMUgxek0xMS43IDJsMTEuMy0xLjZ2MTAuOUgxMS43ek0xIDEyLjVoOS41djkuMUwxIDIwLjN6TTExLjcgMTIuNUgyM3YxMWwtMTEuMy0xLjZ6Ii8+PC9zdmc+&style=for-the-badge)
 
 ## What is it?
 
@@ -38,7 +38,7 @@ xattr -d com.apple.quarantine padalshik
 ./padalshik scan
 ```
 
-![Windows](https://img.shields.io/badge/Windows-0078D4?style=for-the-badge)
+![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xIDMuNWw5LjUtMS4zdjkuMUgxek0xMS43IDJsMTEuMy0xLjZ2MTAuOUgxMS43ek0xIDEyLjVoOS41djkuMUwxIDIwLjN6TTExLjcgMTIuNUgyM3YxMWwtMTEuMy0xLjZ6Ii8+PC9zdmc+&style=for-the-badge)
 
 ```powershell
 Expand-Archive padalshik_*_windows_*.zip -DestinationPath .
