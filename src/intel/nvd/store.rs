@@ -50,15 +50,10 @@ pub fn update(http: &Http, directory: &Path, progress: impl Fn(u16)) -> Result<(
     let mut cves = BufWriter::new(create(CVES).map_err(fail)?);
     for year in FIRST_YEAR.. {
         let url = format!("{FEEDS}-{year}.json.gz");
-        let body = match http.download(&url) {
-            Ok(body) => body,
-            Err(error) if year > FIRST_YEAR && error.ends_with("404") => break,
-            Err(error) => return Err(error),
+        let Some(feed) = fetch(http, &url, year > FIRST_YEAR)? else {
+            break;
         };
         progress(year);
-        let reader = BufReader::new(GzDecoder::new(body));
-        let feed: Feed =
-            serde_json::from_reader(reader).map_err(|error| format!("{url}: {error}"))?;
         write(&feed, &mut products, &mut cves).map_err(fail)?;
     }
     for writer in products.iter_mut().chain([&mut cves]) {
@@ -74,6 +69,25 @@ pub fn update(http: &Http, directory: &Path, progress: impl Fn(u16)) -> Result<(
     }
     fs::write(directory.join(VERSION_FILE), SCHEMA_VERSION).map_err(fail)?;
     Ok(())
+}
+
+/// A feed is read whole before anything is written, so a connection that
+/// drops in the middle of the body (NVD does) can simply be asked again.
+fn fetch(http: &Http, url: &str, may_end: bool) -> Result<Option<Feed>, String> {
+    let mut attempt = 1;
+    loop {
+        let body = match http.download(url) {
+            Ok(body) => body,
+            Err(error) if may_end && error.ends_with("404") => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        match serde_json::from_reader(BufReader::new(GzDecoder::new(body))) {
+            Ok(feed) => return Ok(Some(feed)),
+            Err(error) if attempt == 3 => return Err(format!("{url}: {error}")),
+            Err(_) => std::thread::sleep(std::time::Duration::from_secs(2 * attempt)),
+        }
+        attempt += 1;
+    }
 }
 
 fn write(feed: &Feed, products: &mut [impl Write], cves: &mut impl Write) -> io::Result<()> {
