@@ -3,6 +3,7 @@ use std::{io::Read, sync::Mutex, thread, time::Duration};
 use ureq::Agent;
 
 const ATTEMPTS: u32 = 3;
+const DOWNLOAD_ATTEMPTS: u32 = 5;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(900);
 const WORKERS: usize = 16;
 const BODY_LIMIT: u64 = 64 * 1024 * 1024;
@@ -53,8 +54,10 @@ impl Http {
             let request = request.timeout_global(Some(DOWNLOAD_TIMEOUT)).build();
             match request.call() {
                 Ok(response) => return Ok(response.into_body().into_reader()),
-                Err(error) if attempt == ATTEMPTS => return Err(format!("{url}: {error}")),
-                Err(_) => thread::sleep(Duration::from_secs(2 * u64::from(attempt))),
+                Err(error) if attempt == DOWNLOAD_ATTEMPTS => {
+                    return Err(format!("{url}: {error}"));
+                }
+                Err(_) => thread::sleep(backoff(attempt)),
             }
             attempt += 1;
         }
@@ -71,6 +74,10 @@ fn read(mut response: ureq::http::Response<ureq::Body>) -> Result<Value, ureq::E
         .with_config()
         .limit(BODY_LIMIT)
         .read_json()
+}
+
+pub fn backoff(attempt: u32) -> Duration {
+    Duration::from_secs(3 * u64::from(attempt * attempt))
 }
 
 fn retry(url: &str, call: impl Fn() -> Result<Value, ureq::Error>) -> Result<Value, String> {
