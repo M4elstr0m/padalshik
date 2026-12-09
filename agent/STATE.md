@@ -1,5 +1,16 @@
 # State (newest first)
 
+## 2026-12-09: release script (`scripts/release.sh`)
+
+ADR 0021. `gh` only, no API token: build per target, tar.gz (zip for
+Windows), `checksums.txt`, notes from conventional commits, then tag, push
+and `gh release create`. A run without `--publish` is a dry run. Tested for
+real on the host target (reproducible archive, identical checksum on a
+rebuild) and, with a stub `cargo`/`gh` and a throwaway bare remote, for all
+six targets, every refusal, `--draft`, `--prerelease` and a failed release
+after the tag push. NOT tested: real cross compilation, since this machine
+has no `zig`, `cargo-zigbuild` or extra rustup targets (agent/RELEASING.md).
+
 ## 2026-12-09: handoff notes
 
 Added [NEXT.md](NEXT.md) (what exists, what is not proven, known limits, ideas,
@@ -187,52 +198,7 @@ edition, not build number, so the Windows OS itself is unchecked on 2008 R2
 a persistent winrm shell, SSH to a real non-container host. The container may
 still run: `docker rm -f cvf-win2008 && docker volume rm cvf-win2008-storage`.
 
-## 2026-12-05: item status, flaw type, applicability
-
-Done: NVD product list, homepage identification, three item states, `TYPE` and
-`COND` columns, rule-outs. `update` must be rerun after pulling this.
-
-Verified: this host 1189 identified, 789 no record, 2 not comparable; all 7 ruled out
-CVEs re-read by hand after tightening the rules. Debian 12 over ssh: 101 identified,
-16 no record, 0 unchecked, openssh musl CVE ruled out, `docker diff` clean.
-
-NOT verified: type labels against ground truth (about a fifth to half are `unknown`);
-conditions marked `if` are not evaluated; homepage matches not spot checked.
-
-## 2026-12-05: NVD and EUVD first, exposure, new findings, NixOS
-
-Done: ADR 0009 and 0010, patched marking, exposure and reach, `--new`, Nix inventory,
-EUVD, third party packages no longer count as checked without a match.
-
-Verified: Debian 12 over real ssh (188 shown, 75 patched, 32 not checked);
-`nixos/nix` through a stand-in (36 shown, 61 not checked, no filesystem change);
-this Arch derivative (1077 of 1980 items not checked).
-
-NOT verified: EUVD product search results (blocked with 403 during testing, only its
-parser is unit tested); a real NixOS system; real ssh to Nix; Windows, macOS.
-
-Open, most serious first:
-1. Too many unchecked items: NVD product names need a proper mapping (CPE dictionary
-   or package homepages).
-2. NVD name matches can be wrong (`gnupg2` reported for a libksba CVE).
-3. Vendor conditions are ignored (openssh CVE naming musl without PAM).
-4. No tests for `complement.rs`.
-
-## 2026-12-05: strict default, fix markers, critical review
-
-Done: uncertain matches hidden unless `--show-uncertain`; `FIX` o/x column;
-CachyOS kernels checked; missing NVD data no longer counts packages as checked.
-
-Open defects found in review, most serious first:
-1. Third party `.deb` (and likely `.rpm`, `.apk`) count as checked with no findings.
-   Reproduced: `google-chrome-stable 90.0.1-1` on Debian 12, exit 0.
-2. Debian "unimportant" CVEs are listed like open ones (50 of 173 in the test image).
-3. No cache: every scan queries the network (about 9 s on a desktop).
-4. The running kernel is not compared with installed kernels.
-5. Services and users are collected but unused by the report.
-6. No static binary, no CI, no accuracy test set.
-
-## 2026-12-05: early history (first version through styled output)
+## 2026-12-05: early history (first version through critical review)
 
 Condensed; see git log for detail. Built up, in order: first working
 version (Linux/macOS/Windows inventory, KEV/EPSS/CVSS, table and JSON
@@ -246,3 +212,10 @@ finding from that era is still true today: Arch tracker entries can go
 stale (example: openssl `CVE-2022-2068`). Language-package findings not
 showing an install path, also flagged then, is the direct ancestor of the
 `LOCATIONS` column added above, for Go.
+
+Also in that era: NVD and EUVD first with exposure, `--new` and a Nix
+inventory; item states with `TYPE` and `COND` rule-outs; strict defaults
+(uncertain hidden unless `--show-uncertain`) and a `FIX` column. Open items
+from those reviews that the log never shows closed: the running kernel is not
+compared with installed kernels, Debian "unimportant" CVEs are listed like
+open ones, there is no CI and no accuracy test set.
