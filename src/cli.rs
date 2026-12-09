@@ -35,6 +35,16 @@ pub enum Command {
         #[arg(long, value_name = "DIRECTORY")]
         cache: Option<PathBuf>,
     },
+    /// Update this program from the latest GitHub release (asks first)
+    #[command(name = "self-update", alias = "upgrade")]
+    SelfUpdate {
+        /// Only say whether a newer release exists (exit 1 when there is one)
+        #[arg(long)]
+        check: bool,
+        /// Install without asking
+        #[arg(short, long)]
+        yes: bool,
+    },
     /// Download the NVD data used to check applications (about 255 MB)
     Update {
         #[arg(long, value_name = "DIRECTORY")]
