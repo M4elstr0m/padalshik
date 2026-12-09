@@ -83,8 +83,8 @@ fn fetch(http: &Http, url: &str, may_end: bool) -> Result<Option<Feed>, String> 
         };
         match serde_json::from_reader(BufReader::new(GzDecoder::new(body))) {
             Ok(feed) => return Ok(Some(feed)),
-            Err(error) if attempt == 3 => return Err(format!("{url}: {error}")),
-            Err(_) => std::thread::sleep(std::time::Duration::from_secs(2 * attempt)),
+            Err(error) if attempt == 5 => return Err(format!("{url}: {error}")),
+            Err(_) => std::thread::sleep(crate::intel::http::backoff(attempt)),
         }
         attempt += 1;
     }
