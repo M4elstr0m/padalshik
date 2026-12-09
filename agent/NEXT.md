@@ -22,6 +22,9 @@ is the current picture: what exists, what is not proven, what to check next.
   sandbox, so `docker diff` read-only proof is owed for the new code paths.
 - The web UI has unit tests for its guard, API shape and target check, but no
   automated browser test. It was checked by hand in one browser.
+- Releases: `scripts/release.sh` was tested with stubs and on the host
+  target only. Real cross builds (zig, macOS from Linux) and a real `gh
+  release create` against GitHub have not run (agent/RELEASING.md).
 - Accuracy of findings in general: spot checks only, no ground-truth set.
 
 ## Known limits

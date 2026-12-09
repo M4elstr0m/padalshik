@@ -81,6 +81,16 @@ cargo run --release -- server
 cd web && npm ci && npm run build
 ```
 
+Release archives (dry run), and publishing through `gh` (ADR 0021):
+
+```bash
+scripts/release.sh --targets host
+```
+
+```bash
+scripts/release.sh --publish --draft
+```
+
 Remote, nothing written on the target:
 
 ```bash
@@ -102,6 +112,7 @@ Offline target: save `inventory --json` there, run `scan --inventory file` elsew
   [MATCHING](agent/MATCHING.md).
 - `web/` the web UI source (React, Tailwind). `web/dist` is the built output,
   committed and embedded in the binary.
+- `scripts/` release automation, see [RELEASING](agent/RELEASING.md).
 - `docs/adr/` decisions.
 - `.githooks/` enforces commit size, message format, `.md` length, prompt immutability.
 
