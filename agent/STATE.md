@@ -10,6 +10,16 @@ address). Cross compiling verified for real: musl x86_64 and aarch64 and
 Windows build (static ELF, PE). macOS does not link without Apple's SDK, see
 RELEASING.md. `scripts/test-debian.sh` is the Debian container test.
 
+Debian test, run for real (`debian:stable-slim`, Debian 13, run under sudo):
+`install.sh` installed the static binary, `scan`, `scan --privesc` (18 ids) and
+`scan --json` ran, and `docker diff` showed no path created by the scans beyond
+what the copied cache already held. Caveat: `docker diff` lists paths, not
+content, so a change inside the cache directory is not visible. It also found
+three real bugs, all fixed: a download retry that did not cover an NVD feed
+dropping mid-body, retries too impatient for NVD's 503s, and the script itself
+dying on `head` under `pipefail`. A fresh Debian slim shows 159 findings, many
+old CVEs Debian marks unimportant or will not fix (NEXT.md open item).
+
 ## 2026-12-09: installers shipped with releases
 
 ADR 0024. `install.sh` and `install.ps1` are release assets: checksum check,
