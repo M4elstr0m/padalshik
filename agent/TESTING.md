@@ -42,7 +42,7 @@ publish port 22 on `127.0.0.1` only. Use a temporary key and an `ssh` wrapper on
 `PATH` that passes `-F` with a scratch config. `docker diff` before and after a scan
 must be identical.
 
-Screenshot: `xvfb-run` with `konsole`, then ImageMagick `import -window root`.
+Screenshot: `xvfb-run` with a terminal emulator, then ImageMagick `import -window root`.
 
 ## NixOS stand-in
 
