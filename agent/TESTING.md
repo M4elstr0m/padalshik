@@ -70,3 +70,10 @@ Compare against `vercmp` from pacman with many random pairs before merging.
 serve a saved `/api/report` JSON and `/api/status` from a throwaway script
 next to `web/dist`. The server must answer: 401 without the token, 421 for
 a wrong `Host`, 405 for `POST /app.js`, 400 for a target starting with `-`.
+
+## Debian container, install and read-only proof
+
+`scripts/test-debian.sh` (needs docker and `dist/` from `release.sh`): installs
+the release with `install.sh` in `debian:stable-slim`, runs `update-db` and
+three scans, and prints what `docker diff` shows changed by the scans. Only the
+cache and history may appear.

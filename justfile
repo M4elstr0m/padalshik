@@ -1,5 +1,8 @@
 app := "padalshik"
-targets := "x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin"
+linux_windows := "x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu"
+macos := "x86_64-apple-darwin aarch64-apple-darwin"
+# macOS binaries need a Mac, or SDKROOT pointing at a MacOSX.sdk when cross compiling
+targets := if os() == "macos" { linux_windows + " " + macos } else if env("SDKROOT", "") != "" { linux_windows + " " + macos } else { linux_windows }
 
 # Optimized binary for this machine in target/release/
 build:
