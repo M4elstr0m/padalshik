@@ -2,3 +2,4 @@
 /reports
 vendor/*/target/
 /web/node_modules
+/dist
