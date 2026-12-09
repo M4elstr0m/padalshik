@@ -8,7 +8,8 @@ START HERE: read [agent/PLAYBOOK.md](agent/PLAYBOOK.md), [agent/NEXT.md](agent/N
 
 A non-interactive Rust CLI, run on a host over a remote shell. It lists the system,
 packages, services and users, then reports the CVEs affecting those versions.
-For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMPT.md).
+For hardening and authorized pentests. Educational Purposes Only: every
+release and the README say so. Origin: [INITIAL_PROMPT.md](INITIAL_PROMPT.md).
 
 ## Non negotiable rules
 
