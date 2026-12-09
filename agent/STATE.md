@@ -8,7 +8,7 @@ and `gh release create`. A run without `--publish` is a dry run. Tested for
 real on the host target (reproducible archive, identical checksum on a
 rebuild) and, with a stub `cargo`/`gh` and a throwaway bare remote, for all
 six targets, every refusal, `--draft`, `--prerelease` and a failed release
-after the tag push. NOT tested: real cross compilation, since this machine
+after the tag push. NOT tested: real cross compilation, since the build machine
 has no `zig`, `cargo-zigbuild` or extra rustup targets (agent/RELEASING.md).
 
 ## 2026-12-09: handoff notes
@@ -51,7 +51,7 @@ in constant time; a `Host` check against DNS rebinding; a strict CSP; ssh
 targets typed into the page are validated (no leading `-`, no shell
 characters), WinRM refused (it prompts on the terminal).
 
-Verified for real: scanned this machine from the browser (846 findings,
+Verified for real: scanned a Linux dev machine from the browser (846 findings,
 progress bar, detail pane, Go `LOCATIONS` search, sort, Coverage, stale
 token screen, rejected target), plus `curl` for the 401, 421 and 405 paths.
 Not verified: Windows and macOS hosts, a remote ssh scan from the page,
@@ -69,7 +69,7 @@ module has no install location of its own, just "installed". Fix:
 `Package.locations` (new) carries every binary path a module was found in,
 threaded through `osv::scan` into `Finding.locations`; a new `LOCATIONS`
 column shows it, hidden by default like `COND`/`NEW`/`AGE`/`MATCH`, visible
-with `--verbose`. Live-tested against this machine's own `/usr/bin`:
+with `--verbose`. Live-tested against a dev machine's own `/usr/bin`:
 correctly pinned a real `golang.org/x/crypto` CVE to one `go install`-ed
 binary, not the whole system.
 
@@ -111,7 +111,7 @@ prints), parsed in `inventory/go_buildinfo.rs` (`\xff Go buildinf:` magic,
 a 32-byte header, two length-prefixed strings, the modinfo table's `dep`
 lines). On Linux, read via `readelf -x .go.buildinfo <paths...>` (batched
 like `exposure.rs`'s `owners()`); verified against a real `go build` binary
-and against this machine's real `/usr/bin` (812 real pairs, ~2.5s).
+and against a dev machine's real `/usr/bin` (812 real pairs, ~2.5s).
 
 First shipped Linux-only, which broke the project's own non-negotiable
 cross-platform rule (caught on review, fixed same day). The buildinfo blob
@@ -141,7 +141,7 @@ installation is vulnerable). Plain `serde_json::Value`, no new dependency;
 
 ## 2026-12-06: fixed poppler-data wrongly inheriting poppler's CVEs
 
-Real false positive, found from the user's own scan: `poppler-data` (a pure
+Real false positive, found in a real scan: `poppler-data` (a pure
 encoding-tables package, pinned at 0.4.12 upstream) was matched against
 every CVE actually filed against `poppler` (now 26.11.0), because both
 share one upstream homepage and only `poppler-data` lacked a direct NVD

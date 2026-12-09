@@ -44,7 +44,7 @@ sent anywhere.
 
 - The alternate screen: the user explicitly wants the content to remain
   after quitting, which the alternate screen is designed to undo.
-- A GUI (Xvfb/Konsole) screenshot as the verification method: unreliable in
+- A GUI (Xvfb and a terminal emulator) screenshot as the verification method: unreliable in
   this sandbox and, more importantly, no more trustworthy than reading the
   real bytes the binary writes. The pty harness replays those bytes exactly.
 

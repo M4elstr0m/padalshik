@@ -22,7 +22,7 @@ not pushed, and a tag that already exists locally or on origin.
 
 Default: `x86_64`, `aarch64` and `armv7` Linux (musl, static, so any distro and
 Raspberry Pi OS), `x86_64` Windows (gnu), `x86_64` and `aarch64` macOS.
-`--targets "a b"` picks others, `--targets host` builds only this machine's.
+`--targets "a b"` picks others, `--targets host` builds only the build machine's.
 All targets must build on the machine that publishes.
 
 Cross compiling from one machine needs zig. Nothing here installs it:
