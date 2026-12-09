@@ -8,7 +8,7 @@ The tool must be fully cross-platform. It enumerates all the apps, services, sys
 
 We could filter by CVSS, KEV boolean, exploitability score, etc.
 
-This tool will be kind of like a Lynis on dopamine, in concept. It would help completely analyze the CVEs available on every system (Windows old to new, Mac, Linux all major distributions) depending on versions, to help secure it, or for pentesting, to secure.
+This tool will be kind of like a Lynis on dopamine, in concept. It would help completely analyze the CVEs available on every system (Windows old to new, Mac, Linux all major distributions) depending on versions, to help secure it, or for pentesting.
 
 ## The way of working
 
@@ -22,7 +22,7 @@ Create it at the start if missing, and keep it current in the same PR as the cod
 - `agent/PLAYBOOK.md` (how to work with me, git flow, conventions), `agent/STATE.md` (where work stopped, newest first, what could not be verified), `agent/QUESTIONS.md` (open questions for me), `agent/TESTING.md` (how to test), plus one `agent/*.md` per domain topic when useful.
 - `docs/adr/NNNN-short-title.md`: one Architecture Decision Record per real decision, with the reason and the alternatives rejected. Write it in the PR that makes the decision. Start with ADR 0001 recording this working method.
 - HARD LIMIT: every `.md` file is at most 250 lines. When one grows past it, split it by topic and link the parts. Keep sentences short and factual. Do not pad.
-- The README stays bare (what it is, dev and build commands).
+- The README stays bare (what it is, how to use it, how to build it).
 
 ### 2. Git flow
 
@@ -31,6 +31,6 @@ Create it at the start if missing, and keep it current in the same PR as the cod
 
 ## Setup
 
-Init git. I did not create any remote yet.
+Init git.
 
-Store this very initial prompt in a special file that cannot be touched later, called `INITIAL_PROMPT.md`.
+Store this very initial prompt in a file called `INITIAL_PROMPT.md`.
