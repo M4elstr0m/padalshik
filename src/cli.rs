@@ -74,6 +74,9 @@ pub struct Scan {
     /// Print the findings table as CSV instead (RFC 4180, stdout)
     #[arg(long, conflicts_with = "json")]
     pub csv: bool,
+    /// Print only the CVE ids a local attacker could use to gain privileges, best first
+    #[arg(long, conflicts_with_all = ["json", "csv"])]
+    pub privesc: bool,
     /// List the items for which no source has any record
     #[arg(long)]
     pub show_unrecorded: bool,
