@@ -43,8 +43,8 @@ pub enum Command {
         cache: Option<PathBuf>,
     },
     /// Update this program from the latest GitHub release (asks first)
-    #[command(name = "self-update", alias = "upgrade")]
-    SelfUpdate {
+    #[command(alias = "self-update")]
+    Upgrade {
         /// Only say whether a newer release exists (exit 1 when there is one)
         #[arg(long)]
         check: bool,

@@ -25,5 +25,5 @@
     PowerShell per ADR 0002, no writing on the remote host per the
     read-only rule)? Needed to lift that one limit; low priority until
     someone actually scans Go binaries remotely on either platform.
-14. Sign releases (minisign or cosign) so `self-update` can verify more than
+14. Sign releases (minisign or cosign) so `upgrade` can verify more than
     a checksum shipped in the same release? Needs a key you keep.
