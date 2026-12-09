@@ -74,7 +74,7 @@ fn run(
             server::run(&mut out, port, cache)?;
             Ok(ExitCode::SUCCESS)
         }
-        Command::SelfUpdate { check, yes } => {
+        Command::Upgrade { check, yes } => {
             let newer = selfupdate::run(&mut out, check, yes).map_err(|error| anyhow!(error))?;
             Ok(if check && newer {
                 ExitCode::FAILURE

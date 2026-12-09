@@ -1,8 +1,8 @@
 # State (newest first)
 
-## 2026-12-09: self-update, `scan --privesc`, CLI conventions
+## 2026-12-09: upgrade, `scan --privesc`, CLI conventions
 
-ADR 0022, 0023. `self-update` installs the latest GitHub release after a
+ADR 0022, 0023. `upgrade` installs the latest GitHub release after a
 `[y/N]` and a SHA-256 check (tested against a local HTTP server on Linux; not
 on Windows or macOS, and the repository has no release yet, so the real
 GitHub path is untried). `scan --privesc` prints local privilege escalation

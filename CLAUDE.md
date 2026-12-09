@@ -22,7 +22,7 @@ For hardening and authorized pentests. Origin: [INITIAL_PROMPT.md](INITIAL_PROMP
 - Read-only on the audited host, always. Never offensive: no exploitation, no probing.
   The only files written are the tool's own local cache (data and history), a
   report or SBOM the user names with `-o`/`--sbom`, and the program itself
-  during `self-update` (ADR 0022).
+  during `upgrade` (ADR 0022).
 - Check ALL software, not only the distribution's: AUR, Windows and macOS applications,
   Flatpak, Snap, language packages. Every CVE on the system counts.
 - Never report an unchecked component as safe. Show what was not covered: the
@@ -82,7 +82,7 @@ cargo run --release -- scan --privesc
 Upgrade from the latest GitHub release (asks, verifies the checksum):
 
 ```bash
-padalshik self-update
+padalshik upgrade
 ```
 
 Web UI (prints a URL with the access token), and its frontend rebuild:

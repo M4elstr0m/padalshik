@@ -1,10 +1,10 @@
-# 0022: `self-update` installs the latest GitHub release
+# 0022: `upgrade` installs the latest GitHub release
 
 Status: accepted (2026-12-09, user request).
 
 ## Decision
 
-- `padalshik self-update` (alias `upgrade`) reads
+- `padalshik upgrade` (alias `self-update`) reads
   `api.github.com/repos/M4elstr0m/padalshik/releases/latest`, shows the notes
   and asks `[y/N]`. `--yes` skips the question, `--check` only looks and
   exits 1 when a newer release exists. Without a terminal and without
