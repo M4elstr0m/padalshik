@@ -8,7 +8,7 @@ The tool must be fully cross-platform. It enumerates all the apps, services, sys
 
 We could filter by CVSS, KEV boolean, exploitability score, etc.
 
-This tool will be kind of like a Lynis on dopamine, in concept. It would help completely analyze the CVEs available on every system (Windows old to new, Mac, Linux all major distributions, even Raspberry, I don't know) depending on versions, to help secure it, or for pentesting, to secure.
+This tool will be kind of like a Lynis on dopamine, in concept. It would help completely analyze the CVEs available on every system (Windows old to new, Mac, Linux all major distributions) depending on versions, to help secure it, or for pentesting, to secure.
 
 ## The way of working
 
