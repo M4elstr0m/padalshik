@@ -4,7 +4,7 @@ import { Detail } from "./components/Detail.jsx";
 import { FindingsTable } from "./components/FindingsTable.jsx";
 import { Sidebar } from "./components/Sidebar.jsx";
 import { Toolbar } from "./components/Toolbar.jsx";
-import { useKeys, useScan } from "./hooks.js";
+import { useKeys, useScan, useTheme } from "./hooks.js";
 import { token } from "./lib/api.js";
 import { EMPTY_FILTERS, filterFindings, hiddenCounts, severityCounts, sortFindings } from "./lib/model.js";
 
@@ -27,12 +27,13 @@ function lockedMessage(problem) {
 }
 
 const nextSort = (current, key) => {
-  if (current.key !== key) return { key, descending: key !== "cve" && key !== "package" };
+  if (current.key !== key) return { key, descending: !["cve", "package", "type"].includes(key) };
   return current.descending ? { key, descending: false } : { key: null, descending: true };
 };
 
 export function App() {
   const { status, report, problem, start } = useScan();
+  const [light, toggleTheme] = useTheme();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [tab, setTab] = useState("findings");
   const [sort, setSort] = useState({ key: null, descending: true });
@@ -78,6 +79,8 @@ export function App() {
         setFilters={setFilters}
         counts={counts}
         hidden={hidden}
+        light={light}
+        onToggleTheme={toggleTheme}
       />
       <main className="flex min-w-0 flex-1 flex-col">
         {report ? (

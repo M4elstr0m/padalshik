@@ -1,5 +1,12 @@
 # State (newest first)
 
+## 2026-12-12: web UI columns and theme
+
+The findings table has the terminal's default columns in the same order
+(SEVERITY to SUMMARY; NEW, COND, AGE, MATCH, LOCATIONS stay in the row detail).
+Dark is the default; a lucide sun/moon button in the sidebar switches to a light
+theme (kept in localStorage). Checked by hand in the browser pane, both themes.
+
 ## 2026-12-12: `server stop`
 
 `padalshik server stop` stops the running web UI through `POST /api/shutdown`

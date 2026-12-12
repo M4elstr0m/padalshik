@@ -64,3 +64,22 @@ export function useKeys(handlers) {
     return () => window.removeEventListener("keydown", onKey);
   }, [handlers]);
 }
+
+const THEME_KEY = "padalshik-theme";
+
+export function useTheme() {
+  const [light, setLight] = useState(() => {
+    try {
+      return localStorage.getItem(THEME_KEY) === "light";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    try {
+      localStorage.setItem(THEME_KEY, light ? "light" : "dark");
+    } catch {}
+  }, [light]);
+  return [light, () => setLight((current) => !current)];
+}
