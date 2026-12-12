@@ -21,13 +21,12 @@ is the current picture: what exists, what is not proven, what to check next.
   rename and the Go, SBOM and web work. Debian 13 was (`scripts/test-debian.sh`):
   install, scan and `docker diff` clean; a fresh slim shows 159 findings, many
   old CVEs Debian rates unimportant (noted in the README).
-- `install.ps1`, Windows `upgrade` and macOS archives never ran (no Windows or
-  Mac host, no Apple SDK).
+- Real Windows: the Start menu shortcut, the user PATH write and the Windows
+  `upgrade` swap ran only stubbed or under Wine. macOS archives do not exist.
 - The web UI has unit tests for its guard, API shape and target check, but no
   automated browser test. It was checked by hand in one browser.
-- Releases: Linux and Windows cross builds, archives, checksums, `install.sh`
-  and `upgrade` ran against a local server. A real `gh release create` and the
-  GitHub `latest` redirect have not run (agent/RELEASING.md).
+- Releases: v0.1.0 is out; the Linux install and upgrade ran for real against
+  it (STATE.md). Signing is not done (QUESTIONS 14).
 - Accuracy of findings in general: spot checks only, no ground-truth set.
 
 ## Known limits
