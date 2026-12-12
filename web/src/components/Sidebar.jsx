@@ -2,9 +2,10 @@ import { SEVERITIES } from "../lib/severity.js";
 import { Section } from "./Chips.jsx";
 import { Shield } from "./Icons.jsx";
 import { ScanPanel } from "./ScanPanel.jsx";
+import { ThemeToggle } from "./ThemeToggle.jsx";
 import { Toggle } from "./Toggle.jsx";
 
-export function Sidebar({ status, onStart, report, filters, setFilters, counts, hidden }) {
+export function Sidebar({ status, onStart, report, filters, setFilters, counts, hidden, light, onToggleTheme }) {
   const set = (patch) => setFilters((current) => ({ ...current, ...patch }));
   const toggleSeverity = (id) => {
     const on = filters.severities.includes(id);
@@ -15,7 +16,8 @@ export function Sidebar({ status, onStart, report, filters, setFilters, counts, 
     <aside className="flex w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-panel p-3">
       <div className="flex items-center gap-2 px-2 pt-1 text-[14px] font-semibold text-ink">
         <Shield className="text-accent" width={16} height={16} />
-        padalshik
+        <span className="flex-1">padalshik</span>
+        <ThemeToggle light={light} onToggle={onToggleTheme} />
       </div>
       <Section title="Scan">
         <div className="px-2">

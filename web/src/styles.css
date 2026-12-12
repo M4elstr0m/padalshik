@@ -23,6 +23,27 @@
 }
 
 @layer base {
+  html[data-theme="light"] {
+    color-scheme: light;
+    --color-bg: #ffffff;
+    --color-panel: #f5f5f7;
+    --color-hover: #ebebef;
+    --color-line: #dcdce2;
+    --color-ink: #1f1f24;
+    --color-ink-2: #3f3f48;
+    --color-muted: #66666f;
+    --color-faint: #9a9aa4;
+    --color-accent: #6d4fd6;
+    --color-crit: #d1242f;
+    --color-high: #b85c0a;
+    --color-med: #85740a;
+    --color-low: #0b7f80;
+    --color-ok: #1a8a42;
+    --color-kev: #c0257a;
+  }
+  html[data-theme="light"] * {
+    scrollbar-color: #c4c4cc transparent;
+  }
   html,
   body,
   #root {
