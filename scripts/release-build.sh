@@ -43,7 +43,7 @@ build() {
   [ -f "$bin" ] || die "$bin was not produced"
   base=${NAME}_${version}_${os}_${arch}
   mkdir -p "dist/stage/$base"
-  cp "$bin" README.md "dist/stage/$base/"
+  cp "$bin" README.md LICENSE "dist/stage/$base/"
   if [ "$os" = windows ]; then
     (cd dist/stage && make_zip "../$base.zip" "$base")
     assets+=("$base.zip")
