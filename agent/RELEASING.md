@@ -31,7 +31,7 @@ Neither has run against GitHub yet.
 
 ## Targets
 
-Default: `x86_64`, `aarch64` and `armv7` Linux (musl, static, so any distro), `x86_64` Windows (gnu), `x86_64` and `aarch64` macOS.
+Default: `x86_64` and `aarch64` Linux (musl, static, so any distro; no 32-bit ARM), `x86_64` Windows (gnu), `x86_64` and `aarch64` macOS.
 `--targets "a b"` picks others, `--targets host` builds only the build machine's.
 All targets must build on the machine that publishes.
 
@@ -42,7 +42,7 @@ cargo install cargo-zigbuild
 ```
 
 ```bash
-rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl armv7-unknown-linux-musleabihf x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin
+rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin
 ```
 
 Install `zig` from your package manager or `pip install ziglang`. The script

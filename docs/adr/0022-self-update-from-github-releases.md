@@ -4,7 +4,7 @@ Status: accepted (2026-12-09, user request).
 
 ## Decision
 
-- `padalshik upgrade` (alias `self-update`) reads
+- `padalshik upgrade` (alias `self-update`, kept for scripts; `upgrade` is the name documented) reads
   `api.github.com/repos/M4elstr0m/padalshik/releases/latest`, shows the notes
   and asks `[y/N]`. `--yes` skips the question, `--check` only looks and
   exits 1 when a newer release exists. Without a terminal and without
