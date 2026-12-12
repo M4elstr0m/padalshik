@@ -4,7 +4,7 @@ set -euo pipefail
 NAME=padalshik
 BRANCH=${RELEASE_BRANCH:-main}
 CARGO=${CARGO:-cargo}
-TARGETS="x86_64-unknown-linux-musl aarch64-unknown-linux-musl armv7-unknown-linux-musleabihf
+TARGETS="x86_64-unknown-linux-musl aarch64-unknown-linux-musl
   x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin"
 
 usage() {
