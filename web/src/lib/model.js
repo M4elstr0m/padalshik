@@ -69,6 +69,9 @@ const SORT_KEYS = {
   epss: (finding) => finding.epss ?? -1,
   kev: (finding) => Number(finding.kev),
   package: (finding) => finding.package.toLowerCase(),
+  type: (finding) => finding.kind,
+  poc: (finding) => finding.exploit_stars ?? -1,
+  fix: (finding) => Number(Boolean(finding.fixed)),
 };
 
 export function sortFindings(findings, sort) {

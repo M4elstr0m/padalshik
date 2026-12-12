@@ -30,7 +30,7 @@ export function FindingsTable({ findings, selected, onSelect, sort, onSort }) {
 
   return (
     <div ref={ref} onScroll={onScroll} role="table" className="relative min-h-0 flex-1 overflow-auto">
-      <div className="min-w-[1080px]">
+      <div className="min-w-[1500px]">
         <div
           role="row"
           className="sticky top-0 z-10 grid h-8 items-center gap-x-3 border-b border-line bg-bg px-4 text-xs text-muted"
