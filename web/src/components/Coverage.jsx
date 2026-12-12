@@ -3,7 +3,7 @@ import { useState } from "react";
 const REASON = {
   unrecorded: "No NVD record",
   "no-comparable-version": "Version cannot be compared",
-  "no-database": "No NVD database, run `padalshik update`",
+  "no-database": "No NVD database, run `padalshik update-db`",
 };
 const FIRST = 200;
 

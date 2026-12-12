@@ -19,7 +19,7 @@ release and the README say so. Origin: [INITIAL_PROMPT.md](INITIAL_PROMPT.md).
   beyond a Ctrl+C passthrough, and ends before the report is printed.
 - The one other surface is `padalshik server`, a local web UI (ADR 0017):
   loopback only, token protected. The CLI's own output never depends on it.
-- Cross-platform: Windows (old to new), macOS, major Linux distros, Raspberry Pi.
+- Cross-platform: Windows (old to new), macOS, major Linux distros.
 - Read-only on the audited host, always. Never offensive: no exploitation, no probing.
   The only files written are the tool's own local cache (data and history), a
   report or SBOM the user names with `-o`/`--sbom`, and the program itself
