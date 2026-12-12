@@ -17,14 +17,17 @@ is the current picture: what exists, what is not proven, what to check next.
 
 - Windows and macOS: Go detection and `server` were never run there. Windows
   over WinRM was verified only in 2026-12-05 (Windows 11, Server 2008 R2).
-- A real Debian, Ubuntu or Alpine container scan was not rerun since the
-  rename and the Go, SBOM and web work. Docker was not startable in the last
-  sandbox, so `docker diff` read-only proof is owed for the new code paths.
+- Ubuntu, Alpine and the RPM families were not rerun in a container since the
+  rename and the Go, SBOM and web work. Debian 13 was (`scripts/test-debian.sh`):
+  install, scan and `docker diff` clean; a fresh slim shows 159 findings, many
+  old CVEs Debian rates unimportant (noted in the README).
+- `install.ps1`, Windows `upgrade` and macOS archives never ran (no Windows or
+  Mac host, no Apple SDK).
 - The web UI has unit tests for its guard, API shape and target check, but no
   automated browser test. It was checked by hand in one browser.
-- Releases: `scripts/release.sh` was tested with stubs and on the host
-  target only. Real cross builds (zig, macOS from Linux) and a real `gh
-  release create` against GitHub have not run (agent/RELEASING.md).
+- Releases: Linux and Windows cross builds, archives, checksums, `install.sh`
+  and `upgrade` ran against a local server. A real `gh release create` and the
+  GitHub `latest` redirect have not run (agent/RELEASING.md).
 - Accuracy of findings in general: spot checks only, no ground-truth set.
 
 ## Known limits

@@ -1,17 +1,10 @@
 # Open questions
 
-1. Where should the remote live (GitHub, public or private)? Default: stay local.
-2. May I pull Docker images (debian, ubuntu, alpine, rockylinux, almalinux) to test
-   collectors? Default: no downloads.
-3. May I add rustup targets and a musl or cross toolchain for static builds?
-   The current binary needs the build machine's glibc or newer. The release
-   script needs them too (agent/RELEASING.md); nothing is installed for you.
 4. Do you have Windows (which versions?), and macOS hosts to test on?
    Which come first? Default: Windows first.
 5. A scan sends package names and versions to OSV. Is that acceptable on pentest
    targets? Default: yes, with the offline workflow (`inventory --json` on the
    target, `scan --inventory` elsewhere) for when it is not.
-6. When should `dev` go to `main`? Default: only when you say.
 7. License: MIT (LICENSE), changed from PolyForm Internal Use on 2026-12-09.
 12. Match legacy Windows (XP, Vista, 7, Server 2008) by service pack and
     edition against NVD, instead of only by build number? Needed for the OS
