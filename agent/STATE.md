@@ -1,5 +1,13 @@
 # State (newest first)
 
+## 2026-12-12: `server stop`
+
+`padalshik server stop` stops the running web UI through `POST /api/shutdown`
+(token protected). The server records its port and token in `server.json` in
+the cache directory (mode 0600) and removes it on a clean stop; a stale record
+is reported and deleted. A server started by an older build has no record: kill
+its process. The port-in-use error now points at `server stop`.
+
 ## 2026-12-09: pre-launch pass
 
 MIT license (ADR 0025), `SECURITY.md`, NVD attribution and an accuracy note in

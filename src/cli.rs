@@ -16,6 +16,12 @@ pub struct Cli {
 }
 
 #[derive(Subcommand)]
+pub enum ServerAction {
+    /// Stop the web UI server that is running
+    Stop,
+}
+
+#[derive(Subcommand)]
 pub enum Command {
     /// Show system, users, services and packages (no network needed)
     #[command(visible_alias = "i")]
@@ -43,8 +49,10 @@ pub enum Command {
         #[arg(long)]
         open: bool,
         /// Directory holding the data downloaded by `update-db`
-        #[arg(long, alias = "cache", value_name = "DIRECTORY")]
+        #[arg(long, alias = "cache", value_name = "DIRECTORY", global = true)]
         cache_dir: Option<PathBuf>,
+        #[command(subcommand)]
+        action: Option<ServerAction>,
     },
     /// Update this program from the latest GitHub release (asks first)
     #[command(visible_alias = "u", alias = "self-update")]
