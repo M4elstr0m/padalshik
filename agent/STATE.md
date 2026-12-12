@@ -1,5 +1,18 @@
 # State (newest first)
 
+## 2026-12-12: v0.1.0 released
+
+`just release v0.1.0` from `main` published the release (Linux x86_64 and aarch64,
+Windows x86_64, `checksums.txt`, both installers; no macOS). Checked against the
+real public release: on `debian:stable-slim` (podman) the `curl | sh` one-liner
+installed it, `upgrade --check` said up to date (exit 0), and a build labelled
+0.0.9 upgraded itself to 0.1.0 through the real GitHub API, with the notes shown
+(a `[y/N]` answer plus Enter). `install.ps1` parses and, with the Start menu
+shortcut and registry PATH calls stubbed, installed and uninstalled under
+PowerShell 7 on Linux; the Windows exe ran `--version`, `upgrade --check` and
+`inventory --json` under Wine. Not run: the shortcut and PATH writes on real
+Windows, and macOS.
+
 ## 2026-12-12: web UI columns and theme
 
 The findings table has the terminal's default columns in the same order
