@@ -4,7 +4,7 @@ use super::{
     reply::{JSON, Reply, error, respond, text},
 };
 use serde::Deserialize;
-use std::io::Read;
+use std::{io::Read, sync::atomic::Ordering};
 use tiny_http::{Method, Request};
 
 const MAX_BODY: u64 = 4096;
@@ -43,6 +43,10 @@ pub fn route(request: &mut Request, app: &App) -> Reply {
             None => error(404, "no scan has finished yet"),
         },
         (Method::Post, "/api/scan") => start_scan(request, app),
+        (Method::Post, "/api/shutdown") => {
+            app.stopping.store(true, Ordering::SeqCst);
+            respond(200, JSON, br#"{"ok":true}"#.to_vec())
+        }
         _ => error(404, "not found"),
     }
 }

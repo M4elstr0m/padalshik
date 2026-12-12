@@ -93,6 +93,10 @@ cargo run --release -- server
 ```
 
 ```bash
+cargo run --release -- server stop
+```
+
+```bash
 cd web && npm ci && npm run build
 ```
 

@@ -54,6 +54,7 @@ padalshik scan --help
 padalshik scan --privesc
 padalshik scan admin@10.0.0.5
 padalshik server
+padalshik server stop
 padalshik upgrade
 ```
 

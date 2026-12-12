@@ -74,10 +74,21 @@ fn run(
             port,
             open,
             cache_dir,
-        } => {
-            server::run(&mut out, port, cache_dir, open)?;
-            Ok(ExitCode::SUCCESS)
-        }
+            action,
+        } => match action {
+            Some(cli::ServerAction::Stop) => {
+                let stopped = server::stop(&mut out, cache_dir)?;
+                Ok(if stopped {
+                    ExitCode::SUCCESS
+                } else {
+                    ExitCode::FAILURE
+                })
+            }
+            None => {
+                server::run(&mut out, port, cache_dir, open)?;
+                Ok(ExitCode::SUCCESS)
+            }
+        },
         Command::Upgrade { check, yes } => {
             let newer = selfupdate::run(&mut out, check, yes).map_err(|error| anyhow!(error))?;
             Ok(if check && newer {
