@@ -6,8 +6,8 @@ Please do not open a public issue. Use GitHub's private reporting: the
 Security tab of this repository, then "Report a vulnerability".
 
 Include the version (`padalshik --version`), your system, and the steps to
-reproduce. Expect an answer within a week. A fix ships in a new release and
-the report is credited, if you want.
+reproduce.
+A fix ships in a new release and the report is credited, if you want.
 
 Only the latest release is supported.
 

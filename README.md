@@ -38,7 +38,7 @@ irm https://github.com/M4elstr0m/padalshik/releases/latest/download/install.ps1 
 
 macOS gets the command only, no menu entry. The binaries are not signed: Windows SmartScreen may warn, and a binary unpacked by hand on macOS needs `xattr -d com.apple.quarantine padalshik`.
 
-Prefer no installer? [Download the archive](https://github.com/M4elstr0m/padalshik/releases/latest) for your platform and `checksums.txt`, check it with `sha256sum -c checksums.txt --ignore-missing` (`shasum -a 256 -c` on macOS), unpack it (`tar -xzf`, `Expand-Archive` for the zip) and run the binary.
+Prefer no installer? [Download the archive](https://github.com/M4elstr0m/padalshik/releases/latest) for your platform, unpack it (`tar -xzf`, `Expand-Archive` for the zip) and run the binary.
 
 Then, on any system:
 
