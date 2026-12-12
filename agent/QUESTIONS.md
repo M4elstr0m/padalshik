@@ -6,7 +6,7 @@
 3. May I add rustup targets and a musl or cross toolchain for static builds?
    The current binary needs the build machine's glibc or newer. The release
    script needs them too (agent/RELEASING.md); nothing is installed for you.
-4. Do you have Windows (which versions?), macOS and Raspberry Pi hosts to test on?
+4. Do you have Windows (which versions?), and macOS hosts to test on?
    Which come first? Default: Windows first.
 5. A scan sends package names and versions to OSV. Is that acceptable on pentest
    targets? Default: yes, with the offline workflow (`inventory --json` on the

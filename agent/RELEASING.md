@@ -31,8 +31,7 @@ Neither has run against GitHub yet.
 
 ## Targets
 
-Default: `x86_64`, `aarch64` and `armv7` Linux (musl, static, so any distro and
-Raspberry Pi OS), `x86_64` Windows (gnu), `x86_64` and `aarch64` macOS.
+Default: `x86_64`, `aarch64` and `armv7` Linux (musl, static, so any distro), `x86_64` Windows (gnu), `x86_64` and `aarch64` macOS.
 `--targets "a b"` picks others, `--targets host` builds only the build machine's.
 All targets must build on the machine that publishes.
 

@@ -13,7 +13,7 @@ Common Vulnerability and Exposures (CVE) scanner for all your operating systems 
 
 It is read-only: it inventories a host (system packages, applications, language packages, Go modules), then lists the CVEs affecting those versions, with CISA KEV, EPSS and public exploit data. For hardening and authorized pentests.
 
-Matching is heuristic: versions are compared against vendor data that is often free text, so a finding can be wrong or missing. Each finding says how it was matched (`--verbose` shows the `MATCH` column) and uncertain ones are hidden unless you ask. Treat the output as a lead to verify, not a verdict.
+Matching is heuristic: versions are compared against vendor data that is often free text, so a finding can be wrong or missing. Each finding says how it was matched (`--verbose` shows the `MATCH` column) and uncertain ones are hidden unless you ask. On Debian and Ubuntu, CVEs the distribution rates as minor or will not fix are still listed while unfixed, so a fresh install shows many findings. Treat the output as a lead to verify, not a verdict.
 
 Data comes from the NVD, EUVD, OSV, CISA KEV, FIRST EPSS, distribution trackers and pocindex.io. This product uses data from the NVD API but is not endorsed or certified by the NVD. Report a security issue in padalshik itself as described in [SECURITY.md](SECURITY.md).
 
