@@ -4,7 +4,14 @@ mod startup;
 
 pub use startup::offer;
 
-use crate::intel::http::Http;
+use crate::{
+    intel::http::Http,
+    report::{
+        Screen, markdown,
+        notice::{self, Kind},
+    },
+};
+use ratatui::{style::Stylize, text::Line};
 use release::{Release, archive_name, binary_name, is_newer};
 use std::{
     env::consts::{ARCH, OS},
@@ -12,7 +19,7 @@ use std::{
 };
 
 const URL_OVERRIDE: &str = "PADALSHIK_UPDATE_URL";
-const NOTE_LINES: usize = 15;
+const NOTE_LINES: usize = 30;
 
 fn releases_url() -> String {
     std::env::var(URL_OVERRIDE).unwrap_or_else(|_| {
@@ -23,7 +30,7 @@ fn releases_url() -> String {
     })
 }
 
-pub fn run(out: &mut impl Write, check: bool, yes: bool) -> Result<bool, String> {
+pub fn run(out: &mut impl Write, screen: Screen, check: bool, yes: bool) -> Result<bool, String> {
     let current = env!("CARGO_PKG_VERSION");
     let http = Http::new();
     let json = http
@@ -31,18 +38,26 @@ pub fn run(out: &mut impl Write, check: bool, yes: bool) -> Result<bool, String>
         .map_err(|e| format!("cannot reach GitHub: {e}"))?;
     let latest = Release::parse(&json).ok_or("GitHub sent an unexpected release")?;
     if !is_newer(latest.version(), current) {
-        writeln!(out, "padalshik {current} is up to date").map_err(|e| e.to_string())?;
+        say(
+            out,
+            screen,
+            Kind::Ok,
+            &format!("padalshik {current} is up to date"),
+        )?;
         return Ok(false);
     }
-    writeln!(out, "padalshik {current} -> {}\n", latest.version()).map_err(|e| e.to_string())?;
-    for line in latest.notes.lines().take(NOTE_LINES) {
-        writeln!(out, "  {line}").map_err(|e| e.to_string())?;
-    }
+    show_release(out, screen, current, &latest).map_err(|e| e.to_string())?;
     if check {
+        say(
+            out,
+            screen,
+            Kind::Step,
+            "run `padalshik upgrade` to install it",
+        )?;
         return Ok(true);
     }
-    if !yes && !confirm(out)? {
-        writeln!(out, "not updated").map_err(|e| e.to_string())?;
+    if !yes && !confirm(out, screen)? {
+        say(out, screen, Kind::Warn, "not updated")?;
         return Ok(true);
     }
     let asset = archive_name(latest.version(), OS, ARCH);
@@ -50,9 +65,11 @@ pub fn run(out: &mut impl Write, check: bool, yes: bool) -> Result<bool, String>
         .asset(&asset)
         .zip(latest.asset("checksums.txt"))
         .ok_or_else(|| format!("release {} has no {asset} or checksums.txt", latest.tag))?;
+    say(out, screen, Kind::Step, &format!("downloading {asset}"))?;
     let archive = install::read_all(http.download(archive_url)?)?;
     let sums = install::read_all(http.download(sums_url)?)?;
     let sums = String::from_utf8_lossy(&sums);
+    say(out, screen, Kind::Step, "checking the SHA-256 checksum")?;
     let wanted = install::expected_checksum(&sums, &asset).ok_or("no checksum for this archive")?;
     if install::sha256(&archive) != wanted {
         return Err(format!(
@@ -64,17 +81,45 @@ pub fn run(out: &mut impl Write, check: bool, yes: bool) -> Result<bool, String>
     install::replace(&exe, &binary).map_err(|error| {
         format!("cannot replace {} ({error}); rerun with the needed rights, or use your package manager", exe.display())
     })?;
-    writeln!(out, "updated {} to {}", exe.display(), latest.version())
-        .map_err(|e| e.to_string())?;
+    let done = format!("updated {} to {}", exe.display(), latest.version());
+    say(out, screen, Kind::Ok, &done)?;
     Ok(false)
 }
 
-fn confirm(out: &mut impl Write) -> Result<bool, String> {
+fn say(out: &mut impl Write, screen: Screen, kind: Kind, text: &str) -> Result<(), String> {
+    notice::say(out, screen, kind, text).map_err(|e| e.to_string())
+}
+
+fn show_release(
+    out: &mut impl Write,
+    screen: Screen,
+    current: &str,
+    latest: &Release,
+) -> io::Result<()> {
+    let versions = Line::from(vec![
+        format!("padalshik {current}").dark_gray(),
+        "  →  ".cyan(),
+        latest.version().to_owned().green().bold(),
+    ]);
+    let mut body = vec![versions, Line::default()];
+    let notes = markdown::lines(&latest.notes, notice::panel_width(screen) - 4);
+    let hidden = notes.len().saturating_sub(NOTE_LINES);
+    body.extend(notes.into_iter().take(NOTE_LINES));
+    if hidden > 0 {
+        body.push(
+            format!("… {hidden} more lines on the release page")
+                .dark_gray()
+                .into(),
+        );
+    }
+    notice::panel(out, screen, "new release", body)
+}
+
+fn confirm(out: &mut impl Write, screen: Screen) -> Result<bool, String> {
     if !io::stdin().is_terminal() {
         return Err("not a terminal: pass --yes to update, or --check to only look".to_owned());
     }
-    write!(out, "\nInstall it? [y/N] ").map_err(|e| e.to_string())?;
-    out.flush().map_err(|e| e.to_string())?;
+    notice::prompt(out, screen, "Install it?").map_err(|e| e.to_string())?;
     let mut answer = String::new();
     io::stdin()
         .lock()

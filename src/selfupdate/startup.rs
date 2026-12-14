@@ -2,11 +2,17 @@ use super::{
     release::{Release, is_newer},
     releases_url, run,
 };
-use crate::intel::http::Http;
+use crate::{
+    intel::http::Http,
+    report::{
+        Screen,
+        notice::{self, Kind},
+    },
+};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    io::{self, BufRead, IsTerminal, Write},
+    io::{self, BufRead, IsTerminal},
     path::{Path, PathBuf},
     process::{Command, ExitCode},
     time::{SystemTime, UNIX_EPOCH},
@@ -26,7 +32,7 @@ struct Record {
 /// when the user agrees installs it and reruns this same command with the new
 /// binary. GitHub is asked at most once a day; offline or declined means the
 /// command simply goes on. Returns the rerun's exit code when it ran.
-pub fn offer(cache: Option<PathBuf>, disabled: bool) -> Option<ExitCode> {
+pub fn offer(cache: Option<PathBuf>, disabled: bool, screen: Screen) -> Option<ExitCode> {
     if disabled
         || std::env::var_os(DISABLE).is_some()
         || !io::stdin().is_terminal()
@@ -41,18 +47,18 @@ pub fn offer(cache: Option<PathBuf>, disabled: bool) -> Option<ExitCode> {
     }
     let exe = std::env::current_exe().ok()?;
     let mut err = io::stderr();
-    let _ = write!(
-        err,
-        "padalshik {latest} is available (you have {current}). Update before continuing? [y/N] "
-    );
-    let _ = err.flush();
+    let screen = screen.stderr();
+    let question =
+        format!("padalshik {latest} is available (you have {current}). Update before continuing?");
+    let _ = notice::prompt(&mut err, screen, &question);
     let mut answer = String::new();
     io::stdin().lock().read_line(&mut answer).ok()?;
     if !matches!(answer.trim(), "y" | "Y" | "yes") {
         return None;
     }
-    if let Err(error) = run(&mut err, false, true) {
-        let _ = writeln!(err, "update failed: {error}; continuing with {current}");
+    if let Err(error) = run(&mut err, screen, false, true) {
+        let failed = format!("update failed: {error}\ncontinuing with {current}");
+        let _ = notice::say(&mut err, screen, Kind::Error, &failed);
         return None;
     }
     let status = Command::new(exe)
@@ -62,7 +68,8 @@ pub fn offer(cache: Option<PathBuf>, disabled: bool) -> Option<ExitCode> {
     match status {
         Ok(status) => Some(ExitCode::from(status.code().unwrap_or(2) as u8)),
         Err(error) => {
-            let _ = writeln!(err, "updated, but cannot rerun: {error}; run it again");
+            let again = format!("updated, but cannot rerun: {error}\nrun the command again");
+            let _ = notice::say(&mut err, screen, Kind::Warn, &again);
             Some(ExitCode::SUCCESS)
         }
     }
