@@ -23,6 +23,7 @@ pub enum ColorChoice {
 pub struct Screen {
     pub width: u16,
     pub color: bool,
+    pub err_color: bool,
     /// Stdout is a terminal: safe to animate, redraw in place and read keys.
     /// False for a pipe, a redirect, or `--json`: that path never changes
     /// what it prints once started, matching every other CLI tool.
@@ -37,17 +38,26 @@ impl Screen {
             .or_else(columns)
             .unwrap_or(DEFAULT_WIDTH);
         let interactive = io::stdout().is_terminal();
-        let color = match choice {
+        let wanted = |terminal: bool| match choice {
             ColorChoice::Always => true,
             ColorChoice::Never => false,
             ColorChoice::Auto => {
-                !cfg!(windows) && std::env::var_os("NO_COLOR").is_none() && interactive
+                !cfg!(windows) && std::env::var_os("NO_COLOR").is_none() && terminal
             }
         };
         Self {
             width,
-            color,
+            color: wanted(interactive),
+            err_color: wanted(io::stderr().is_terminal()),
             interactive,
+        }
+    }
+
+    pub fn stderr(self) -> Self {
+        Self {
+            color: self.err_color,
+            interactive: io::stderr().is_terminal(),
+            ..self
         }
     }
 
