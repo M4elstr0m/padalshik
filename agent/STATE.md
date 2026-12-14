@@ -1,5 +1,16 @@
 # State (newest first)
 
+## 2026-12-14: 0.3.0 additions
+
+`padalshik uninstall [--purge] [-y]` (Unix only; Windows prints the PowerShell
+one-liner): removes the binary, the menu entry and the installer's PATH line,
+`--purge` the cache too. `scan --fail-on critical|high|medium|low|kev` exits 1
+when a listed finding reaches the level. Debian and Ubuntu CVEs that OSV marks
+`urgency: unimportant` are hidden by default (unless exploited or fixable) and
+counted in the header (`--show-minor`, "Distro minor" in the web UI). `install.sh`
+installs to `/usr/local` as root, warns about `sudo` otherwise, and both
+installers print the new `✓ ›` marks. Not run on real Windows.
+
 ## 2026-12-14: 0.3.0 in progress, styled messages
 
 Version is 0.3.0 in `Cargo.toml`, not released. Messages that are not the final
