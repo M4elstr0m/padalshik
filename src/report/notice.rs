@@ -67,6 +67,14 @@ pub fn link(out: &mut impl Write, screen: Screen, url: &str) -> io::Result<()> {
     wide(out, screen, vec![Line::from(vec!["   ".into(), url])])
 }
 
+pub fn item(out: &mut impl Write, screen: Screen, label: &str, value: &str) -> io::Result<()> {
+    let line = Line::from(vec![
+        format!("   {label:<10}").dark_gray(),
+        printable(value).into(),
+    ]);
+    wide(out, screen, vec![line])
+}
+
 pub fn prompt(out: &mut impl Write, screen: Screen, question: &str) -> io::Result<()> {
     let line = Line::from(vec![
         " ".into(),

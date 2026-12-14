@@ -7,6 +7,7 @@ mod progress;
 mod report;
 mod selfupdate;
 mod server;
+mod uninstall;
 
 use anyhow::{Context, anyhow};
 use clap::Parser;
@@ -132,6 +133,19 @@ fn run(
                 ExitCode::FAILURE
             } else {
                 ExitCode::SUCCESS
+            })
+        }
+        Command::Uninstall {
+            purge,
+            yes,
+            cache_dir,
+        } => {
+            let cache = cache_dir.or_else(intel::default_directory);
+            let done = uninstall::run(&mut out, screen, purge, yes, cache)?;
+            Ok(if done {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
             })
         }
         Command::UpdateDb { cache_dir } => {

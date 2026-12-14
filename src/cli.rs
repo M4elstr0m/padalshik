@@ -111,6 +111,17 @@ pub enum Command {
         #[arg(short, long)]
         yes: bool,
     },
+    /// Remove this program, its menu entry and PATH line (asks first)
+    Uninstall {
+        /// Also delete the downloaded NVD data and scan history
+        #[arg(long)]
+        purge: bool,
+        /// Remove without asking
+        #[arg(short, long)]
+        yes: bool,
+        #[arg(long, alias = "cache", value_name = "DIRECTORY")]
+        cache_dir: Option<PathBuf>,
+    },
     /// Download the NVD data used to check applications (about 255 MB)
     #[command(name = "update-db", alias = "update")]
     UpdateDb {
