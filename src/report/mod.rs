@@ -4,6 +4,7 @@ pub mod csv;
 pub mod filter;
 mod findings;
 pub mod inventory;
+pub mod notice;
 mod overview;
 mod pixelart;
 mod priorities;
