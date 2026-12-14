@@ -89,3 +89,38 @@ fn show(out: &mut impl Write, screen: Screen, plan: &Plan, purge: bool) -> io::R
     }
     Ok(())
 }
+
+fn execute(out: &mut impl Write, screen: Screen, plan: &Plan, purge: bool) -> io::Result<bool> {
+    let mut ok = true;
+    let mut step = |result: io::Result<()>, what: String| -> io::Result<()> {
+        match result {
+            Ok(()) => notice::say(out, screen, Kind::Ok, &format!("removed {what}")),
+            Err(error) => {
+                ok = false;
+                let hint = "if a package manager installed it, remove it with that";
+                notice::say(
+                    out,
+                    screen,
+                    Kind::Error,
+                    &format!("cannot remove {what}: {error}\n{hint}"),
+                )
+            }
+        }
+    };
+    for path in &plan.entries {
+        step(fs::remove_file(path), path.display().to_string())?;
+    }
+    for profile in &plan.profiles {
+        let edit = fs::read_to_string(profile)
+            .and_then(|text| fs::write(profile, plan::without_line(&text, &plan.path_line)));
+        step(edit, format!("the PATH line in {}", profile.display()))?;
+    }
+    if let (true, Some(cache)) = (purge, &plan.cache) {
+        step(fs::remove_dir_all(cache), cache.display().to_string())?;
+    }
+    step(
+        fs::remove_file(&plan.binary),
+        plan.binary.display().to_string(),
+    )?;
+    Ok(ok)
+}
