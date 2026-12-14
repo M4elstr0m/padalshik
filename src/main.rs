@@ -207,9 +207,20 @@ fn scan(
             writeln!(out, "\nNo public record: {}", report.no_record.join(", "))?;
         }
     }
+    let reaching = options.fail_on.map_or(0, |level| {
+        report
+            .findings
+            .iter()
+            .filter(|f| level.reached_by(f))
+            .count()
+    });
+    if reaching > 0 && report.checked_packages > 0 {
+        let note = format!("{reaching} listed findings reach the --fail-on level");
+        notice::say(&mut io::stderr(), terminal.stderr(), Kind::Error, &note)?;
+    }
     Ok(if report.checked_packages == 0 {
         ExitCode::from(FAILED)
-    } else if options.exit_code && !report.findings.is_empty() {
+    } else if reaching > 0 || (options.exit_code && !report.findings.is_empty()) {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS

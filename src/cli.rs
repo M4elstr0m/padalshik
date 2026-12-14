@@ -1,4 +1,7 @@
-use crate::report::{ColorChoice, filter::Filter};
+use crate::{
+    intel::finding::Finding,
+    report::{ColorChoice, filter::Filter, severity::Severity},
+};
 use clap::{
     Args, Parser, Subcommand,
     builder::{
@@ -35,6 +38,28 @@ pub struct Cli {
     pub no_update_check: bool,
     #[command(subcommand)]
     pub command: Command,
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+pub enum FailOn {
+    Critical,
+    High,
+    Medium,
+    Low,
+    Kev,
+}
+
+impl FailOn {
+    pub fn reached_by(self, finding: &Finding) -> bool {
+        let level = match self {
+            Self::Kev => return finding.kev,
+            Self::Critical => Severity::Critical,
+            Self::High => Severity::High,
+            Self::Medium => Severity::Medium,
+            Self::Low => Severity::Low,
+        };
+        Severity::of(finding.cvss) <= level
+    }
 }
 
 #[derive(Subcommand)]
@@ -144,6 +169,9 @@ pub struct Scan {
     /// Exit with code 1 when a finding matches the filters
     #[arg(short = 'x', long)]
     pub exit_code: bool,
+    /// Exit with code 1 when a listed finding reaches this level (kev: known exploited)
+    #[arg(long, value_enum, value_name = "LEVEL")]
+    pub fail_on: Option<FailOn>,
     /// Directory holding the data downloaded by `update-db`
     #[arg(long, alias = "cache", value_name = "DIRECTORY")]
     pub cache_dir: Option<PathBuf>,
@@ -159,5 +187,30 @@ Examples:
   padalshik s -p                          local privilege escalation CVE ids, best first
   padalshik s -j -o report.json           JSON in a file
   padalshik s -c --min-cvss 7             CSV of the serious ones
+  padalshik s --fail-on high -q           for CI: exit 1 on a high or critical finding
 
-Exit codes: 0 done, 1 findings with --exit-code, 2 failed or nothing could be checked";
+Exit codes: 0 done, 1 findings with --exit-code or --fail-on, 2 failed or nothing could be checked";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn finding(cvss: Option<f64>, kev: bool) -> Finding {
+        Finding {
+            cvss,
+            kev,
+            ..Finding::default()
+        }
+    }
+
+    #[test]
+    fn fail_on_counts_the_level_and_everything_above_it() {
+        assert!(FailOn::High.reached_by(&finding(Some(7.0), false)));
+        assert!(FailOn::High.reached_by(&finding(Some(9.8), false)));
+        assert!(!FailOn::High.reached_by(&finding(Some(6.9), false)));
+        assert!(!FailOn::High.reached_by(&finding(None, false)));
+        assert!(FailOn::Low.reached_by(&finding(Some(2.0), false)));
+        assert!(FailOn::Kev.reached_by(&finding(None, true)));
+        assert!(!FailOn::Kev.reached_by(&finding(Some(10.0), false)));
+    }
+}
