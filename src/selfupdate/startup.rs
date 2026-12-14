@@ -102,3 +102,38 @@ fn write(file: &Path, record: &Record) {
         let _ = fs::write(file, body);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fresh_record_is_used_without_asking_github() {
+        let directory =
+            std::env::temp_dir().join(format!("padalshik-check-{}", std::process::id()));
+        let file = directory.join(FILE);
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        write(
+            &file,
+            &Record {
+                checked: now,
+                latest: "9.9.9".to_owned(),
+            },
+        );
+        assert_eq!(latest(Some(file)).as_deref(), Some("9.9.9"));
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn an_unreadable_record_is_ignored() {
+        let directory = std::env::temp_dir().join(format!("padalshik-bad-{}", std::process::id()));
+        fs::create_dir_all(&directory).unwrap();
+        let file = directory.join(FILE);
+        fs::write(&file, "not json").unwrap();
+        assert!(read(&file).is_none());
+        let _ = fs::remove_dir_all(directory);
+    }
+}
