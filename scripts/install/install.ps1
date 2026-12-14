@@ -10,6 +10,11 @@ $Dir = Join-Path $env:LOCALAPPDATA 'Programs\padalshik'
 $Exe = Join-Path $Dir 'padalshik.exe'
 $Link = Join-Path ([Environment]::GetFolderPath('Programs')) 'padalshik.lnk'
 
+function Say([string]$Mark, [string]$Color, [string]$Text) {
+    Write-Host " $Mark " -ForegroundColor $Color -NoNewline
+    Write-Host $Text
+}
+
 function Set-UserPath([string]$Value) {
     [Environment]::SetEnvironmentVariable('Path', $Value, 'User')
 }
@@ -19,8 +24,8 @@ if ($Uninstall) {
     Remove-Item $Exe, $Link -ErrorAction SilentlyContinue
     $kept = (Get-UserPath -split ';') | Where-Object { $_ -and $_ -ne $Dir }
     Set-UserPath ($kept -join ';')
-    Write-Host "removed padalshik, its Start menu entry and its PATH entry"
-    Write-Host "kept: the data in the cache directory"
+    Say "+" Green "removed padalshik, its Start menu entry and its PATH entry"
+    Say ">" Cyan "kept: the data in the cache directory"
     return
 }
 
@@ -36,7 +41,7 @@ $Url = "$Base/download/v$Version"
 $Work = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory $Work | Out-Null
 try {
-    Write-Host "downloading padalshik $Version for windows x86_64"
+    Say ">" Cyan "downloading padalshik $Version for windows x86_64"
     Invoke-WebRequest "$Url/$Asset" -OutFile (Join-Path $Work $Asset)
     Invoke-WebRequest "$Url/checksums.txt" -OutFile (Join-Path $Work 'checksums.txt')
     $line = Get-Content (Join-Path $Work 'checksums.txt') | Where-Object { ($_ -split '\s+')[1] -eq $Asset }
@@ -44,11 +49,12 @@ try {
     $got = (Get-FileHash (Join-Path $Work $Asset) -Algorithm SHA256).Hash
     if ($got -ne ($line -split '\s+')[0]) { throw 'checksum mismatch, nothing was installed' }
 
+    Say ">" Cyan 'checksum verified'
     Expand-Archive (Join-Path $Work $Asset) -DestinationPath $Work
     New-Item -ItemType Directory $Dir -Force | Out-Null
     $new = Get-ChildItem $Work -Recurse -Filter padalshik.exe | Select-Object -First 1
     Copy-Item $new.FullName $Exe -Force
-    Write-Host "installed $Exe"
+    Say "+" Green "installed $Exe"
 } finally {
     Remove-Item $Work -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -59,10 +65,10 @@ $shortcut.Arguments = 'server --open'
 $shortcut.WorkingDirectory = $Dir
 $shortcut.Description = 'CVE scanner: opens the local web UI'
 $shortcut.Save()
-Write-Host 'added the Start menu entry'
+Say '+' Green 'added the Start menu entry'
 
 if (((Get-UserPath) -split ';') -notcontains $Dir) {
     Set-UserPath ("$(Get-UserPath);$Dir".TrimStart(';'))
-    Write-Host "added $Dir to your PATH: open a new terminal"
+    Say "+" Green "added $Dir to your PATH: open a new terminal"
 }
-Write-Host 'try: padalshik update-db; padalshik scan'
+Say '>' Cyan 'next: padalshik update-db; padalshik scan'
