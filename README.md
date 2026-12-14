@@ -21,7 +21,7 @@ Data comes from the NVD, EUVD, OSV, CISA KEV, FIRST EPSS, distribution trackers 
 
 [![Download](https://img.shields.io/badge/Download-Releases-181717?logo=github&logoColor=white&style=for-the-badge)](https://github.com/M4elstr0m/padalshik/releases/latest)
 
-The installer checks the download, puts `padalshik` on your PATH and adds an application menu entry that opens the web UI. Uninstall with `--uninstall` (Linux, macOS) or `-Uninstall` (Windows).
+The installer checks the download, puts `padalshik` on your PATH and adds an application menu entry that opens the web UI. Run as root (`curl ... | sudo sh`) it installs system-wide in `/usr/local`, so `sudo padalshik` works too. Uninstall with `padalshik uninstall` (Linux, macOS; `--purge` also deletes the downloaded data), or with the installer's `-Uninstall` on Windows.
 
 ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=for-the-badge)
 ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white&style=for-the-badge)

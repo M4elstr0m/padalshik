@@ -23,7 +23,7 @@ release and the README say so. Origin: [INITIAL_PROMPT.md](INITIAL_PROMPT.md).
 - Read-only on the audited host, always. Never offensive: no exploitation, no probing.
   The only files written are the tool's own local cache (data and history), a
   report or SBOM the user names with `-o`/`--sbom`, and the program itself
-  during `upgrade` (ADR 0022).
+  during `upgrade` (ADR 0022). `uninstall` deletes what the installer added (ADR 0026).
 - Check ALL software, not only the distribution's: AUR, Windows and macOS applications,
   Flatpak, Snap, language packages. Every CVE on the system counts.
 - Never report an unchecked component as safe. Show what was not covered: the
