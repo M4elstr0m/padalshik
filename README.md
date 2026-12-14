@@ -21,7 +21,7 @@ Data comes from the NVD, EUVD, OSV, CISA KEV, FIRST EPSS, distribution trackers 
 
 [![Download](https://img.shields.io/badge/Download-Releases-181717?logo=github&logoColor=white&style=for-the-badge)](https://github.com/M4elstr0m/padalshik/releases/latest)
 
-The installer checks the download, puts `padalshik` on your PATH and adds an application menu entry that opens the web UI. Run as root (`curl ... | sudo sh`) it installs system-wide in `/usr/local`, so `sudo padalshik` works too. Uninstall with `padalshik uninstall` (Linux, macOS; `--purge` also deletes the downloaded data), or with the installer's `-Uninstall` on Windows.
+The installer checks the download, puts `padalshik` on your PATH and adds an application menu entry that opens the web UI. Uninstall with `padalshik uninstall` (Linux, macOS; `--purge` also deletes the downloaded data), or with the installer's `-Uninstall` on Windows.
 
 ![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=for-the-badge)
 ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white&style=for-the-badge)
@@ -29,6 +29,12 @@ The installer checks the download, puts `padalshik` on your PATH and adds an app
 ```bash
 curl -fsSL https://github.com/M4elstr0m/padalshik/releases/latest/download/install.sh | sh
 ```
+
+Where it installs depends on who runs it:
+
+- Plain `sh`: for you only. The program goes in `~/.local/bin`, the menu entry in `~/.local/share/applications`, and a PATH line is added to `~/.profile` (`~/.zprofile` on macOS) if needed. `sudo padalshik` will not find it, because `sudo` ignores that folder.
+- With `sudo` (`curl ... | sudo sh`, or `sudo sh install.sh`): for every user. The program goes in `/usr/local/bin` and the menu entry in `/usr/local/share/applications`, and no profile is touched. `sudo padalshik` works.
+- Set `PADALSHIK_PREFIX` to choose another folder. Either way the script only writes those paths, and `padalshik uninstall` removes exactly them.
 
 ![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xIDMuNWw5LjUtMS4zdjkuMUgxek0xMS43IDJsMTEuMy0xLjZ2MTAuOUgxMS43ek0xIDEyLjVoOS41djkuMUwxIDIwLjN6TTExLjcgMTIuNUgyM3YxMWwtMTEuMy0xLjZ6Ii8+PC9zdmc+&style=for-the-badge)
 
