@@ -80,6 +80,13 @@ pub fn header_lines(report: &Report, total: usize) -> Vec<Line<'static>> {
         );
         lines.push(Line::from(vec!["Patched   ".dark_gray(), note.green()]));
     }
+    if report.hidden.minor > 0 {
+        let note = format!(
+            "{} rated unimportant by the distribution, see --show-minor",
+            report.hidden.minor
+        );
+        lines.push(Line::from(vec!["Minor     ".dark_gray(), note.yellow()]));
+    }
     let new = report.findings.iter().filter(|f| f.new).count();
     if new > 0 {
         let note = format!("{new} findings since the previous scan");

@@ -22,6 +22,9 @@ pub struct Filter {
     /// Also list CVEs your distribution reports as already patched
     #[arg(long)]
     pub show_patched: bool,
+    /// Also list CVEs your distribution rates unimportant (Debian and Ubuntu)
+    #[arg(long)]
+    pub show_minor: bool,
     /// Also list CVEs whose stated conditions cannot apply to this host
     #[arg(long)]
     pub show_ruled_out: bool,
@@ -50,6 +53,10 @@ impl Filter {
             }
             if !self.show_patched && f.patch == Patch::Patched {
                 hidden.patched += 1;
+                return false;
+            }
+            if !self.show_minor && f.minor && !f.kev && f.fixed.is_none() {
+                hidden.minor += 1;
                 return false;
             }
             let hide = !self.show_uncertain && is_weak(f);
@@ -122,5 +129,33 @@ mod tests {
         assert_eq!(order, ["critical", "medium", "none", "weak"]);
         let hidden = Filter::default().apply(&mut findings);
         assert_eq!((hidden.uncertain, findings.len()), (1, 3));
+    }
+
+    #[test]
+    fn minor_findings_hide_unless_exploited_fixed_or_asked_for() {
+        let minor = |cve: &str, kev: bool, fixed: Option<&str>| Finding {
+            minor: true,
+            fixed: fixed.map(str::to_owned),
+            ..finding(cve, Some(5.0), kev)
+        };
+        let all = || {
+            vec![
+                minor("quiet", false, None),
+                minor("exploited", true, None),
+                minor("fixable", false, Some("1.2")),
+                finding("normal", Some(5.0), false),
+            ]
+        };
+        let mut findings = all();
+        let hidden = Filter::default().apply(&mut findings);
+        assert_eq!(hidden.minor, 1);
+        assert_eq!(findings.len(), 3);
+        let mut findings = all();
+        let shown = Filter {
+            show_minor: true,
+            ..Filter::default()
+        };
+        assert_eq!(shown.apply(&mut findings).minor, 0);
+        assert_eq!(findings.len(), 4);
     }
 }

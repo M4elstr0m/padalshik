@@ -67,6 +67,26 @@ pub fn fixed_version(record: &Value, ecosystem: &str, package: &str) -> Option<S
         .map(str::to_owned)
 }
 
+pub fn minor(record: &Value, ecosystem: &str, package: &str) -> bool {
+    let urgencies: Vec<Option<&str>> = record["affected"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|affected| {
+            let target = &affected["package"];
+            target["name"] == package
+                && target["ecosystem"]
+                    .as_str()
+                    .is_some_and(|name| name.starts_with(ecosystem))
+        })
+        .map(|affected| affected["ecosystem_specific"]["urgency"].as_str())
+        .collect();
+    !urgencies.is_empty()
+        && urgencies
+            .iter()
+            .all(|urgency| *urgency == Some("unimportant"))
+}
+
 pub fn summary(record: &Value) -> String {
     let text = record["summary"]
         .as_str()
@@ -98,5 +118,19 @@ mod tests {
         let fixed = fixed_version(&record, "Debian:12", "openssl");
         assert_eq!(fixed.as_deref(), Some("3.0.11-1~deb12u2"));
         assert_eq!(fixed_version(&record, "Debian:11", "openssl"), None);
+    }
+
+    #[test]
+    fn only_an_unimportant_urgency_makes_a_record_minor() {
+        let record = |urgency: &str| {
+            json!({"affected": [{
+                "package": {"name": "tar", "ecosystem": "Debian:13"},
+                "ecosystem_specific": {"urgency": urgency}
+            }]})
+        };
+        assert!(minor(&record("unimportant"), "Debian:13", "tar"));
+        assert!(!minor(&record("medium"), "Debian:13", "tar"));
+        assert!(!minor(&record("unimportant"), "Debian:12", "tar"));
+        assert!(!minor(&json!({"affected": []}), "Debian:13", "tar"));
     }
 }

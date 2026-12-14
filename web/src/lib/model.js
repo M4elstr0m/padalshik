@@ -8,6 +8,7 @@ export const EMPTY_FILTERS = {
   exploit: false,
   uncertain: false,
   patched: false,
+  minor: false,
   ruledOut: false,
 };
 
@@ -21,12 +22,14 @@ export function prepare(report) {
   return report;
 }
 
+const isMinor = (finding) => finding.minor && !finding.kev && !finding.fixed;
+
 function visible(finding, filters, tokens) {
   if (finding.ruled_out && !filters.ruledOut) return false;
   if (finding.patch === "patched" && !finding.ruled_out && !filters.patched) return false;
-  if (finding.weak && !finding.ruled_out && finding.patch !== "patched" && !filters.uncertain) {
-    return false;
-  }
+  const open = !finding.ruled_out && finding.patch !== "patched";
+  if (open && isMinor(finding) && !filters.minor) return false;
+  if (open && finding.weak && !filters.uncertain) return false;
   if (filters.severities.length && !filters.severities.includes(finding.severity)) return false;
   if (filters.kev && !finding.kev) return false;
   if (filters.fixable && !finding.fixed) return false;
@@ -54,10 +57,11 @@ export function severityCounts(findings, filters) {
 
 /** What each "include" switch would add, in the order the filters apply them. */
 export function hiddenCounts(findings) {
-  const counts = { ruledOut: 0, patched: 0, uncertain: 0 };
+  const counts = { ruledOut: 0, patched: 0, minor: 0, uncertain: 0 };
   for (const finding of findings) {
     if (finding.ruled_out) counts.ruledOut += 1;
     else if (finding.patch === "patched") counts.patched += 1;
+    else if (isMinor(finding)) counts.minor += 1;
     else if (finding.weak) counts.uncertain += 1;
   }
   return counts;

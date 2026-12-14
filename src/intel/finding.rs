@@ -52,6 +52,7 @@ pub struct Finding {
     pub exploit: Option<String>,
     pub exploit_stars: Option<u32>,
     pub known_since: Option<String>,
+    pub minor: bool,
     /// Where this was found, for a package with no single install location
     /// of its own (a Go module embedded in one or more binaries).
     pub locations: Vec<String>,
@@ -77,6 +78,7 @@ pub struct Hidden {
     pub exploited: usize,
     pub patched: usize,
     pub ruled_out: usize,
+    pub minor: usize,
 }
 
 #[derive(Debug, Default, Serialize)]
