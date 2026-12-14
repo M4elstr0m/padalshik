@@ -11,6 +11,9 @@ pub struct Cli {
     /// Never color the output (same as --color never; NO_COLOR is honored too)
     #[arg(long, global = true, conflicts_with = "color")]
     pub no_color: bool,
+    /// Do not offer to update before a scan or the web UI starts (PADALSHIK_NO_UPDATE_CHECK works too)
+    #[arg(long, global = true)]
+    pub no_update_check: bool,
     #[command(subcommand)]
     pub command: Command,
 }

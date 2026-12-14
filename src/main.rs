@@ -34,10 +34,26 @@ fn run(
     Cli {
         color,
         no_color,
+        no_update_check,
         command,
     }: Cli,
 ) -> anyhow::Result<ExitCode> {
     let screen = Screen::detect(if no_color { ColorChoice::Never } else { color });
+    let starts_work = match &command {
+        Command::Scan(options) => Some(options.cache_dir.clone()),
+        Command::Server {
+            cache_dir,
+            action: None,
+            ..
+        } => Some(cache_dir.clone()),
+        _ => None,
+    };
+    if let Some(cache) = starts_work
+        && let Some(code) =
+            selfupdate::offer(cache.or_else(intel::default_directory), no_update_check)
+    {
+        return Ok(code);
+    }
     let mut out = io::stdout().lock();
     match command {
         Command::Inventory {

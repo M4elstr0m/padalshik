@@ -1,5 +1,8 @@
 mod install;
 mod release;
+mod startup;
+
+pub use startup::offer;
 
 use crate::intel::http::Http;
 use release::{Release, archive_name, binary_name, is_newer};
@@ -11,17 +14,20 @@ use std::{
 const URL_OVERRIDE: &str = "PADALSHIK_UPDATE_URL";
 const NOTE_LINES: usize = 15;
 
-pub fn run(out: &mut impl Write, check: bool, yes: bool) -> Result<bool, String> {
-    let current = env!("CARGO_PKG_VERSION");
-    let http = Http::new();
-    let url = std::env::var(URL_OVERRIDE).unwrap_or_else(|_| {
+fn releases_url() -> String {
+    std::env::var(URL_OVERRIDE).unwrap_or_else(|_| {
         format!(
             "https://api.github.com/repos/{}/releases/latest",
             release::REPOSITORY
         )
-    });
+    })
+}
+
+pub fn run(out: &mut impl Write, check: bool, yes: bool) -> Result<bool, String> {
+    let current = env!("CARGO_PKG_VERSION");
+    let http = Http::new();
     let json = http
-        .get(&url)
+        .get(&releases_url())
         .map_err(|e| format!("cannot reach GitHub: {e}"))?;
     let latest = Release::parse(&json).ok_or("GitHub sent an unexpected release")?;
     if !is_newer(latest.version(), current) {

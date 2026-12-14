@@ -15,8 +15,8 @@ Status: accepted (2026-12-09, user request).
   the same release, extracts the binary and swaps it in next to the old one
   (rename on Unix, old copy kept as `.old` on Windows). A mismatch installs
   nothing.
-- No background check and no network call from any other command. The NVD
-  download is `update-db` (`update` stays as an alias) so the two never mix.
+- The NVD download is `update-db` (`update` stays as an alias) so the two never mix.
+- Amended 2026-12-14: `scan` and `server` ask first, see Amendment below.
 - `PADALSHIK_UPDATE_URL` replaces the release URL, for tests.
 
 ## Reason
@@ -34,3 +34,23 @@ The README-less install story was "build from source". `gh`, `rustup` and
 - Verified for real on Linux with a local HTTP server standing in for GitHub
   (update, refusal without a terminal, mismatch). NOT verified: Windows (zip
   and the `.old` swap are only unit tested), macOS, the real GitHub API.
+
+## Amendment (2026-12-14): the start-up question
+
+The first version made no network call from any command but `upgrade`. On the
+owner's request `scan` and `server` now ask before they start when a newer
+release exists: `padalshik X is available (you have Y). Update before
+continuing? [y/N]`. `y` runs the upgrade, then reruns the same command with the
+new binary. `n`, an error or being offline simply continues.
+
+- Only on a terminal (stdin and stderr). Never when piped, in scripts or CI.
+- GitHub is asked at most once a day, with a 4 second limit and no retry; the
+  answer is kept in `update-check.json` in the cache directory. A failed check is
+  recorded as "up to date" for the day so offline use never stalls.
+- Off with `--no-update-check` or `PADALSHIK_NO_UPDATE_CHECK`. The rerun sets it
+  so it cannot loop.
+- It asks again on every run while a newer release exists and the cached answer
+  is fresh. It reads GitHub from the machine running padalshik, never from a
+  scanned host. It never installs without the `y`.
+- Versions before this one cannot ask: they need one manual `padalshik upgrade`.
+

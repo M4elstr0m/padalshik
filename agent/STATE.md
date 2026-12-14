@@ -1,5 +1,13 @@
 # State (newest first)
 
+## 2026-12-14: update question at start-up
+
+`scan` and `server` ask `Update before continuing? [y/N]` when a newer release
+exists (ADR 0022 amendment). Tried for real on a 0.0.9 build against the v0.1.0
+release in a pty: decline continues, `y` installs and reruns the command with
+the new binary; not a terminal, `--no-update-check`, the env var and an
+unreachable GitHub all stay silent. v0.1.0 itself has no such question.
+
 ## 2026-12-12: v0.1.0 released
 
 `just release v0.1.0` from `main` published the release (Linux x86_64 and aarch64,
