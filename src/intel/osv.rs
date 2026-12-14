@@ -107,6 +107,7 @@ fn findings(
                     summary: record::summary(record),
                     weaknesses: record::weaknesses(record),
                     locations: locations.get(query).map(|l| l.to_vec()).unwrap_or_default(),
+                    minor: true,
                     ..Finding::default()
                 });
                 finding.cvss = finding.cvss.or(record::cvss_score(record));
@@ -117,6 +118,7 @@ fn findings(
                     .or_else(|| record::published(record));
                 let fixed = record::fixed_version(record, ecosystem, package);
                 finding.fixed = finding.fixed.take().or(fixed);
+                finding.minor &= record::minor(record, ecosystem, package);
             }
         }
     }

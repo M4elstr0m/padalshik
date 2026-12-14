@@ -52,6 +52,7 @@ export function Sidebar({ status, onStart, report, filters, setFilters, counts, 
           <Section title="Also show">
             <Toggle label="Uncertain" hint={hidden.uncertain} checked={filters.uncertain} onChange={(uncertain) => set({ uncertain })} />
             <Toggle label="Patched" hint={hidden.patched} checked={filters.patched} onChange={(patched) => set({ patched })} />
+            <Toggle label="Distro minor" hint={hidden.minor} checked={filters.minor} onChange={(minor) => set({ minor })} />
             <Toggle label="Ruled out" hint={hidden.ruledOut} checked={filters.ruledOut} onChange={(ruledOut) => set({ ruledOut })} />
           </Section>
           <p className="mt-auto break-words px-2 text-xs text-faint">
