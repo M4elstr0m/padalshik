@@ -1,3 +1,7 @@
+use crate::report::{
+    Screen,
+    notice::{self, Kind},
+};
 use anyhow::{Context, anyhow};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -42,9 +46,14 @@ pub fn clear(path: &Path) {
     let _ = fs::remove_file(path);
 }
 
-pub fn stop(out: &mut impl Write, path: &Path) -> anyhow::Result<bool> {
+pub fn stop(out: &mut impl Write, screen: Screen, path: &Path) -> anyhow::Result<bool> {
     let Ok(raw) = fs::read(path) else {
-        writeln!(out, "no padalshik server is recorded as running")?;
+        notice::say(
+            out,
+            screen,
+            Kind::Warn,
+            "no padalshik server is recorded as running",
+        )?;
         return Ok(false);
     };
     let record: Record = serde_json::from_slice(&raw).context("unreadable server record")?;
@@ -60,7 +69,8 @@ pub fn stop(out: &mut impl Write, path: &Path) -> anyhow::Result<bool> {
     {
         Ok(_) => {
             clear(path);
-            writeln!(out, "stopped the server on port {}", record.port)?;
+            let stopped = format!("stopped the server on port {}", record.port);
+            notice::say(out, screen, Kind::Ok, &stopped)?;
             Ok(true)
         }
         Err(ureq::Error::StatusCode(code)) => Err(anyhow!(
@@ -69,11 +79,11 @@ pub fn stop(out: &mut impl Write, path: &Path) -> anyhow::Result<bool> {
         )),
         Err(_) => {
             clear(path);
-            writeln!(
-                out,
+            let stale = format!(
                 "no server answers on port {}: the record was stale and is removed",
                 record.port
-            )?;
+            );
+            notice::say(out, screen, Kind::Warn, &stale)?;
             Ok(false)
         }
     }
@@ -83,13 +93,22 @@ pub fn stop(out: &mut impl Write, path: &Path) -> anyhow::Result<bool> {
 mod tests {
     use super::*;
 
+    fn plain() -> Screen {
+        Screen {
+            width: 100,
+            color: false,
+            err_color: false,
+            interactive: false,
+        }
+    }
+
     #[test]
     fn a_stale_record_is_reported_and_removed() {
         let directory = std::env::temp_dir().join(format!("padalshik-stop-{}", std::process::id()));
         let file = directory.join(FILE);
         record(&file, 1, "token").unwrap();
         let mut out = Vec::new();
-        assert!(!stop(&mut out, &file).unwrap());
+        assert!(!stop(&mut out, plain(), &file).unwrap());
         assert!(String::from_utf8(out).unwrap().contains("stale"));
         assert!(!file.exists());
         let _ = fs::remove_dir_all(directory);
@@ -98,6 +117,6 @@ mod tests {
     #[test]
     fn no_record_means_nothing_to_stop() {
         let mut out = Vec::new();
-        assert!(!stop(&mut out, Path::new("/nonexistent/server.json")).unwrap());
+        assert!(!stop(&mut out, plain(), Path::new("/nonexistent/server.json")).unwrap());
     }
 }

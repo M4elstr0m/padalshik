@@ -8,6 +8,10 @@ mod reply;
 mod routes;
 mod scan;
 
+use crate::report::{
+    Screen,
+    notice::{self, Kind},
+};
 use anyhow::anyhow;
 use guard::Guard;
 use jobs::Jobs;
@@ -33,6 +37,7 @@ struct App {
 
 pub fn run(
     out: &mut impl Write,
+    screen: Screen,
     port: u16,
     cache: Option<PathBuf>,
     open: bool,
@@ -57,12 +62,16 @@ pub fn run(
         instance::record(file, port, app.guard.token())?;
     }
     let url = format!("http://127.0.0.1:{port}/#{}", app.guard.token());
-    writeln!(out, "padalshik web UI: {url}")?;
-    if open && browser::open(&url) {
-        writeln!(out, "Opened in your browser. Ctrl+C stops the server.")?;
+    notice::say(out, screen, Kind::Ok, "padalshik web UI is running")?;
+    notice::link(out, screen, &url)?;
+    let opened = open && browser::open(&url);
+    let hint = if opened {
+        "opened in your browser"
     } else {
-        writeln!(out, "Open that link in a browser. Ctrl+C stops the server.")?;
-    }
+        "open that link in a browser"
+    };
+    let stop = format!("{hint}; Ctrl+C or `padalshik server stop` stops the server");
+    notice::say(out, screen, Kind::Step, &stop)?;
     out.flush()?;
     let server = Arc::new(server);
     let workers: Vec<_> = (0..WORKERS)
@@ -90,9 +99,9 @@ fn serve(server: &Server, app: &App) {
     }
 }
 
-pub fn stop(out: &mut impl Write, cache: Option<PathBuf>) -> anyhow::Result<bool> {
+pub fn stop(out: &mut impl Write, screen: Screen, cache: Option<PathBuf>) -> anyhow::Result<bool> {
     match instance::path(cache.as_deref()) {
-        Some(file) => instance::stop(out, &file),
+        Some(file) => instance::stop(out, screen, &file),
         None => Err(anyhow!("no cache directory to find the server record in")),
     }
 }

@@ -14,17 +14,34 @@ use cli::{Cli, Command, Scan};
 use inventory::Host;
 use model::Inventory;
 use progress::Progress;
-use report::{ColorChoice, Screen};
+use report::{
+    ColorChoice, Screen,
+    notice::{self, Kind},
+};
 use std::{fs, io, io::Write, path::Path, process::ExitCode};
 
 const FAILED: u8 = 2;
 
 fn main() -> ExitCode {
-    match run(Cli::parse()) {
+    let cli = Cli::parse();
+    let screen = Screen::detect(if cli.no_color {
+        ColorChoice::Never
+    } else {
+        cli.color
+    });
+    match run(cli, screen) {
         Ok(code) => code,
         Err(error) if is_broken_pipe(&error) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("error: {error:#}");
+            let shown = notice::say(
+                &mut io::stderr(),
+                screen.stderr(),
+                Kind::Error,
+                &format!("{error:#}"),
+            );
+            if shown.is_err() {
+                eprintln!("error: {error:#}");
+            }
             ExitCode::from(FAILED)
         }
     }
@@ -32,13 +49,12 @@ fn main() -> ExitCode {
 
 fn run(
     Cli {
-        color,
-        no_color,
         no_update_check,
         command,
+        ..
     }: Cli,
+    screen: Screen,
 ) -> anyhow::Result<ExitCode> {
-    let screen = Screen::detect(if no_color { ColorChoice::Never } else { color });
     let starts_work = match &command {
         Command::Scan(options) => Some(options.cache_dir.clone()),
         Command::Server {
@@ -49,8 +65,11 @@ fn run(
         _ => None,
     };
     if let Some(cache) = starts_work
-        && let Some(code) =
-            selfupdate::offer(cache.or_else(intel::default_directory), no_update_check)
+        && let Some(code) = selfupdate::offer(
+            cache.or_else(intel::default_directory),
+            no_update_check,
+            screen,
+        )
     {
         return Ok(code);
     }
@@ -81,7 +100,8 @@ fn run(
                 };
                 let code = scan(&mut file, plain, screen, options)?;
                 file.flush()?;
-                eprintln!("report saved in {}", path.display());
+                let saved = format!("report saved in {}", path.display());
+                notice::say(&mut io::stderr(), screen.stderr(), Kind::Ok, &saved)?;
                 Ok(code)
             }
             None => scan(&mut out, screen, screen, options),
@@ -93,7 +113,7 @@ fn run(
             action,
         } => match action {
             Some(cli::ServerAction::Stop) => {
-                let stopped = server::stop(&mut out, cache_dir)?;
+                let stopped = server::stop(&mut out, screen, cache_dir)?;
                 Ok(if stopped {
                     ExitCode::SUCCESS
                 } else {
@@ -101,12 +121,13 @@ fn run(
                 })
             }
             None => {
-                server::run(&mut out, port, cache_dir, open)?;
+                server::run(&mut out, screen, port, cache_dir, open)?;
                 Ok(ExitCode::SUCCESS)
             }
         },
         Command::Upgrade { check, yes } => {
-            let newer = selfupdate::run(&mut out, check, yes).map_err(|error| anyhow!(error))?;
+            let newer =
+                selfupdate::run(&mut out, screen, check, yes).map_err(|error| anyhow!(error))?;
             Ok(if check && newer {
                 ExitCode::FAILURE
             } else {
@@ -117,9 +138,14 @@ fn run(
             let directory = cache_dir
                 .or_else(intel::default_directory)
                 .context("no cache directory, pass --cache-dir")?;
-            intel::update(&directory, |year| eprintln!("downloading NVD {year}"))
-                .map_err(|error| anyhow!(error))?;
-            writeln!(out, "NVD data saved in {}", directory.display())?;
+            let log = screen.stderr();
+            intel::update(&directory, |year| {
+                let step = format!("downloading NVD {year}");
+                let _ = notice::say(&mut io::stderr(), log, Kind::Step, &step);
+            })
+            .map_err(|error| anyhow!(error))?;
+            let saved = format!("NVD data saved in {}", directory.display());
+            notice::say(&mut out, screen, Kind::Ok, &saved)?;
             Ok(ExitCode::SUCCESS)
         }
     }
@@ -162,7 +188,12 @@ fn scan(
             .with_context(|| format!("cannot write {}", path.display()))?;
     }
     if report.nvd_missing && (options.csv || options.privesc) {
-        eprintln!("{}", report::NVD_MISSING);
+        notice::say(
+            &mut io::stderr(),
+            terminal.stderr(),
+            Kind::Warn,
+            report::NVD_MISSING,
+        )?;
     }
     if options.json {
         writeln!(out, "{}", serde_json::to_string_pretty(&report)?)?;

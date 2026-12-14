@@ -8,6 +8,18 @@ const RESET: &str = "\x1b[0m";
 
 pub fn write(out: &mut impl Write, buffer: &Buffer, color: bool) -> io::Result<()> {
     for y in 0..buffer.area.height {
+        writeln!(out, "{}", row(buffer, y, color))?;
+    }
+    Ok(())
+}
+
+pub fn write_inline(out: &mut impl Write, buffer: &Buffer, color: bool) -> io::Result<()> {
+    write!(out, "{}", row(buffer, 0, color))?;
+    out.flush()
+}
+
+fn row(buffer: &Buffer, y: u16, color: bool) -> String {
+    {
         let cells: Vec<&Cell> = (0..buffer.area.width).map(|x| &buffer[(x, y)]).collect();
         let used = cells
             .iter()
@@ -29,9 +41,8 @@ pub fn write(out: &mut impl Write, buffer: &Buffer, color: bool) -> io::Result<(
             line.push_str(cell.symbol());
         }
         let end = if current.is_empty() { "" } else { RESET };
-        writeln!(out, "{line}{end}")?;
+        format!("{line}{end}")
     }
-    Ok(())
 }
 
 fn codes(cell: &Cell) -> String {
@@ -39,6 +50,7 @@ fn codes(cell: &Cell) -> String {
     for (modifier, code) in [
         (Modifier::BOLD, "1"),
         (Modifier::DIM, "2"),
+        (Modifier::ITALIC, "3"),
         (Modifier::UNDERLINED, "4"),
     ] {
         if cell.modifier.contains(modifier) {

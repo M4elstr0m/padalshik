@@ -1,9 +1,28 @@
 use crate::report::{ColorChoice, filter::Filter};
-use clap::{Args, Parser, Subcommand};
+use clap::{
+    Args, Parser, Subcommand,
+    builder::{
+        Styles,
+        styling::{AnsiColor, Effects},
+    },
+};
 use std::path::PathBuf;
 
+const STYLES: Styles = Styles::styled()
+    .header(AnsiColor::Cyan.on_default().effects(Effects::BOLD))
+    .usage(AnsiColor::Cyan.on_default().effects(Effects::BOLD))
+    .literal(AnsiColor::Green.on_default().effects(Effects::BOLD))
+    .placeholder(AnsiColor::Yellow.on_default())
+    .error(AnsiColor::Red.on_default().effects(Effects::BOLD))
+    .valid(AnsiColor::Green.on_default())
+    .invalid(AnsiColor::Yellow.on_default());
+
 #[derive(Parser)]
-#[command(version, about = "List the CVEs affecting this host")]
+#[command(
+    version,
+    about = "List the CVEs affecting this host",
+    styles = STYLES
+)]
 pub struct Cli {
     /// When to color the output
     #[arg(long, global = true, value_enum, default_value_t)]
