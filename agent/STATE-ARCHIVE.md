@@ -57,3 +57,30 @@ inventory; item states with `TYPE` and `COND` rule-outs; strict defaults
 from those reviews that the log never shows closed: the running kernel is not
 compared with installed kernels, Debian "unimportant" CVEs are listed like
 open ones, there is no CI and no accuracy test set.
+
+## 2026-12-06: fixed poppler-data wrongly inheriting poppler's CVEs
+
+Real false positive, found in a real scan: `poppler-data` (a pure
+encoding-tables package, pinned at 0.4.12 upstream) was matched against
+every CVE actually filed against `poppler` (now 26.11.0), because both
+share one upstream homepage and only `poppler-data` lacked a direct NVD
+product of its own; `matching.rs`'s homepage fallback picked up `poppler`
+as a substitute, inheriting its whole CVE history.
+
+Fixed in `match_package`: a homepage-derived candidate is now dropped when
+a different installed package already claims that product by name
+directly. Covered by a regression test.
+
+## 2026-12-06: default output trimmed, --verbose added
+
+Removed the "How an intruder would rank this host" section outright (user
+call: "useless"). `COND`/`NEW`/`AGE`/`MATCH` columns hidden unless
+`--verbose`.
+
+`--verbose` also now gates the unmatched-items list and every coverage
+warning, hidden entirely by default. Knowingly cuts against CLAUDE.md's
+"never report an unchecked component as safe" rule: asked directly, the
+user chose full hiding over an always-on summary. A deliberate exception,
+not an oversight.
+
+Older entries: [STATE-ARCHIVE.md](STATE-ARCHIVE.md).

@@ -1,5 +1,15 @@
 # State (newest first)
 
+## 2026-12-14: 0.3.0 in progress, styled messages
+
+Version is 0.3.0 in `Cargo.toml`, not released. Messages that are not the final
+report now go through `report::notice` (`say`, `prompt`, `link`, `panel`):
+`✓ ! ✗ ›` marks, a boxed "new release" panel for `upgrade`, and release notes
+rendered by `report::markdown` (headings, bullets, bold, code, links, quotes,
+wrapping; control characters from the network are stripped). `Screen` has a
+stderr view (`err_color`) so stderr messages color on their own terminal check.
+Errors, `server`, `server stop`, `update-db` and `--help` use the same style.
+
 ## 2026-12-14: update question at start-up
 
 `scan` and `server` ask `Update before continuing? [y/N]` when a newer release
@@ -220,30 +230,3 @@ distro-patched → `resolved`, name-only/rangeless → `in_triage`, else
 `exploitable`: a fix existing upstream doesn't change whether this
 installation is vulnerable). Plain `serde_json::Value`, no new dependency;
 `metadata.timestamp`/`serialNumber` are spec-optional and left out.
-
-## 2026-12-06: fixed poppler-data wrongly inheriting poppler's CVEs
-
-Real false positive, found in a real scan: `poppler-data` (a pure
-encoding-tables package, pinned at 0.4.12 upstream) was matched against
-every CVE actually filed against `poppler` (now 26.11.0), because both
-share one upstream homepage and only `poppler-data` lacked a direct NVD
-product of its own; `matching.rs`'s homepage fallback picked up `poppler`
-as a substitute, inheriting its whole CVE history.
-
-Fixed in `match_package`: a homepage-derived candidate is now dropped when
-a different installed package already claims that product by name
-directly. Covered by a regression test.
-
-## 2026-12-06: default output trimmed, --verbose added
-
-Removed the "How an intruder would rank this host" section outright (user
-call: "useless"). `COND`/`NEW`/`AGE`/`MATCH` columns hidden unless
-`--verbose`.
-
-`--verbose` also now gates the unmatched-items list and every coverage
-warning, hidden entirely by default. Knowingly cuts against CLAUDE.md's
-"never report an unchecked component as safe" rule: asked directly, the
-user chose full hiding over an always-on summary. A deliberate exception,
-not an oversight.
-
-Older entries: [STATE-ARCHIVE.md](STATE-ARCHIVE.md).
