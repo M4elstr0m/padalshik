@@ -19,6 +19,15 @@ impl Http {
         Self(config.into())
     }
 
+    /// A single short attempt, for checks that must never stall a command.
+    pub fn quick() -> Self {
+        let config = Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(4)))
+            .user_agent(concat!("padalshik/", env!("CARGO_PKG_VERSION")))
+            .build();
+        Self(config.into())
+    }
+
     pub fn get(&self, url: &str) -> Result<Value, String> {
         retry(url, || read(self.0.get(url).call()?))
     }
