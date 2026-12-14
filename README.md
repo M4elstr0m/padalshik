@@ -58,6 +58,8 @@ padalshik server stop
 padalshik upgrade
 ```
 
+`scan` and `server` ask to update first when a newer release exists (once a day at most, only in a terminal). Turn it off with `--no-update-check`.
+
 ## How to build?
 
 ![just](https://img.shields.io/badge/just-F5A97F?logo=just&logoColor=black&style=for-the-badge)
